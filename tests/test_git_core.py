@@ -569,6 +569,59 @@ os.execv({REAL_GIT!r}, [{REAL_GIT!r}] + args)
         self.assertFalse(result.ok)
         self.assertEqual(result.stage, "locked")
 
+    def test_untrack_keeps_file_on_disk(self):
+        (self.repo / ".env").write_text("SECRET=x\n", encoding="utf-8")
+        git(self.repo, "add", "-f", ".env")
+        git(self.repo, "commit", "-m", "add env")
+        result = self.core.untrack_file(self.repo, ".env")
+        self.assertTrue(result.ok, result.message)
+        self.assertTrue((self.repo / ".env").exists())
+        tracked = git(self.repo, "ls-files").stdout
+        self.assertNotIn(".env", tracked.splitlines())
+        self.assertIn("đổi/thu hồi key", result.message)
+
+    def test_remove_index_lock(self):
+        lock = self.repo / ".git" / "index.lock"
+        lock.write_text("", encoding="utf-8")
+        result = self.core.remove_index_lock(self.repo)
+        self.assertTrue(result.ok, result.message)
+        self.assertFalse(lock.exists())
+
+    def test_merge_trial_clean_pushes_main(self):
+        (self.repo / "local.txt").write_text("local\n", encoding="utf-8")
+        git(self.repo, "add", ".")
+        git(self.repo, "commit", "-m", "local")
+        self.advance_remote()
+        result = self.core.merge_trial(self.repo)
+        self.assertTrue(result.ok, result.message)
+        self.assertEqual(result.stage, "merged")
+        self.assertTrue((self.repo / "remote.txt").exists())
+        remote_log = git(self.remote, "log", "--oneline", "main").stdout
+        self.assertIn("local", remote_log)
+
+    def test_merge_trial_conflict_aborts_and_pushes_branch(self):
+        (self.repo / "shared.txt").write_text("local v2\n", encoding="utf-8")
+        git(self.repo, "add", ".")
+        git(self.repo, "commit", "-m", "local shared")
+        self.advance_remote("shared.txt", "remote v2\n")
+        result = self.core.merge_trial(self.repo)
+        self.assertTrue(result.ok, result.message)
+        self.assertEqual(result.stage, "conflict_branch")
+        # Repo back to exact prior state: clean, local content intact.
+        self.assertEqual(
+            (self.repo / "shared.txt").read_text(encoding="utf-8"),
+            "local v2\n",
+        )
+        self.assertEqual(git(self.repo, "status", "--porcelain").stdout, "")
+        branches = git(self.remote, "branch", "--list").stdout
+        self.assertIn("git1click-gop-", branches)
+
+    def test_merge_trial_requires_saved(self):
+        (self.repo / "base.txt").write_text("dirty\n", encoding="utf-8")
+        result = self.core.merge_trial(self.repo)
+        self.assertFalse(result.ok)
+        self.assertEqual(result.stage, "dirty")
+
     def test_sanitize_masks_url_credentials(self):
         from git_core import sanitize
 

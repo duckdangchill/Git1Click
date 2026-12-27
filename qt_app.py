@@ -401,8 +401,13 @@ class GitOneClickWindow(QMainWindow):
         self.refresh_button.clicked.connect(self.refresh_all)
         self.remove_button = QPushButton("Gỡ thẻ")
         self.remove_button.clicked.connect(self._remove_project)
-        for button in (self.pull_button, self.history_button,
-                       self.github_button, self.refresh_button,
+        self.merge_button = QPushButton("Gộp thử")
+        self.merge_button.clicked.connect(self._on_merge_trial)
+        self.lock_button = QPushButton("Gỡ index.lock")
+        self.lock_button.clicked.connect(self._on_remove_lock)
+        for button in (self.pull_button, self.merge_button,
+                       self.history_button, self.github_button,
+                       self.refresh_button, self.lock_button,
                        self.remove_button):
             row.addWidget(button)
         right.addLayout(row)
@@ -678,6 +683,9 @@ class GitOneClickWindow(QMainWindow):
         status = self.statuses.get(self.selected or "")
         if status is None or status.issues:
             return None
+        if finding.tracked and finding.severity == "block":
+            return ("Gỡ khỏi Git, giữ trên máy",
+                    lambda _c=False, f=finding: self._untrack(f))
         if finding.can_gitignore:
             return ("Thêm vào .gitignore",
                     lambda _c=False, f=finding: self._add_to_gitignore(f))
@@ -887,6 +895,10 @@ class GitOneClickWindow(QMainWindow):
         )
         self.history_button.setEnabled(status.is_git)
         self.github_button.setEnabled(status.is_git)
+        self.merge_button.setEnabled(
+            status.is_git and not status.issues and not running_anywhere
+        )
+        self.lock_button.setEnabled(status.is_git and not running_anywhere)
         self.remove_button.setEnabled(True)
 
     # -------------------------------------------------------------- accounts
@@ -1297,6 +1309,8 @@ class GitOneClickWindow(QMainWindow):
             ask(self, "Đang chạy thao tác khác", result.message, ["Đã hiểu"])
             return
         self._finish_operation_ui()
+        if getattr(result, "compare_url", None):
+            webbrowser.open(result.compare_url)
         if result.status is not None:
             self.statuses[result.status.path] = result.status
         if (
@@ -1541,6 +1555,67 @@ class GitOneClickWindow(QMainWindow):
             self._log(
                 "Remote origin không phải GitHub hoặc repo chưa gắn origin."
             )
+
+    def _untrack(self, finding: Finding) -> None:
+        status = self.statuses.get(self.selected or "")
+        if status is None:
+            return
+        choice = ask(
+            self, "Gỡ file khỏi Git?",
+            f"Gỡ {finding.path} khỏi Git nhưng giữ nguyên file trên máy?\n\n"
+            "Sau đó bấm Lưu & Đẩy để đưa thay đổi lên GitHub. Nếu file "
+            "chứa key và đã từng đẩy, key vẫn còn trong lịch sử GitHub, "
+            "hãy đổi/thu hồi key.",
+            ["Không gỡ", "Gỡ khỏi Git"],
+            danger=True,
+        )
+        if choice != "Gỡ khỏi Git":
+            return
+        result = self.core.untrack_file(status.path, finding.path)
+        self._log(result.message)
+        self.refresh_all()
+
+    def _on_remove_lock(self) -> None:
+        status = self.statuses.get(self.selected or "")
+        if status is None:
+            return
+        choice = ask(
+            self, "Gỡ index.lock?",
+            "Chỉ gỡ khi không còn tiến trình Git nào đang chạy. "
+            "App sẽ kiểm tra lại trước khi gỡ.",
+            ["Không gỡ", "Kiểm tra và gỡ"],
+            danger=True,
+        )
+        if choice != "Kiểm tra và gỡ":
+            return
+        result = self.core.remove_index_lock(status.path)
+        self._log(result.message)
+        self.refresh_all()
+
+    def _on_merge_trial(self) -> None:
+        status = self.statuses.get(self.selected or "")
+        if status is None:
+            return
+        if status.changed:
+            self._log("Hãy lưu hết file đã sửa trước khi Gộp thử.")
+            return
+        choice = ask(
+            self, "Gộp thử bản GitHub vào máy?",
+            "Không conflict: gộp và đẩy thẳng lên nhánh chính.\n"
+            "Có conflict: app hủy gộp, giữ nguyên repo, đẩy commit của "
+            "ông sang nhánh mới và mở trang so sánh.",
+            ["Không gộp", "Gộp thử"],
+        )
+        if choice != "Gộp thử":
+            return
+        self._run_operation(
+            status.path,
+            "Đang gộp thử…",
+            lambda progress: self.core.merge_trial(
+                status.path, on_progress=progress
+            ),
+            {"action": "merge_trial", "repo": status.path},
+        )
 
     def _add_to_gitignore(self, finding: Finding) -> None:
         if not self.selected:

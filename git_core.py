@@ -489,6 +489,7 @@ class OperationResult:
     behind: int = 0
     raw_error: str = ""
     steps: list[str] = field(default_factory=list)
+    compare_url: Optional[str] = None
 
 
 class GitCore:
@@ -1783,6 +1784,204 @@ class GitCore:
         return fresh.unpushed_commits == 0 and fresh.ahead == 0
 
     # ------------------------------------------------------------ misc tools
+    # ---------------------------------------------------------- rescue (C)
+    def untrack_file(self, repo: str | Path, rel_path: str) -> OperationResult:
+        """Remove a file from Git tracking, keep it on disk."""
+        path = Path(repo).expanduser()
+        status = self.status(path)
+        if not status.is_git:
+            return OperationResult(False, "not_git", "Project chưa có Git.",
+                                   status=status)
+        result = self._git(
+            path, ["rm", "--cached", "--", rel_path]
+        )
+        if not result.ok:
+            return OperationResult(
+                False, "untrack_failed",
+                f"Không gỡ được {rel_path} khỏi Git.",
+                status=self.status(path), raw_error=result.stderr,
+            )
+        return OperationResult(
+            True, "untracked",
+            f"Đã gỡ {rel_path} khỏi Git, file vẫn còn trên máy. "
+            "Bấm Lưu & Đẩy để đưa thay đổi này lên GitHub. "
+            "Nếu file chứa key và đã từng đẩy lên, key vẫn còn trong "
+            "lịch sử GitHub: hãy đổi/thu hồi key ngay.",
+            status=self.status(path),
+        )
+
+    @staticmethod
+    def _git_process_running() -> bool:
+        if os.name == "nt":
+            try:
+                out = subprocess.run(
+                    ["tasklist", "/FI", "IMAGENAME eq git.exe"],
+                    capture_output=True, text=True,
+                    creationflags=subprocess.CREATE_NO_WINDOW,
+                )
+                return "git.exe" in out.stdout.lower()
+            except OSError:
+                return True
+        proc = Path("/proc")
+        if proc.exists():
+            for entry in proc.iterdir():
+                if not entry.name.isdigit():
+                    continue
+                try:
+                    comm = (entry / "comm").read_text().strip()
+                except OSError:
+                    continue
+                if comm == "git":
+                    return True
+            return False
+        return True
+
+    def remove_index_lock(self, repo: str | Path) -> OperationResult:
+        """Remove .git/index.lock only when no Git process is running."""
+        path = Path(repo).expanduser()
+        git_dir_result = self._git(path, ["rev-parse", "--git-dir"])
+        if not git_dir_result.ok:
+            return OperationResult(
+                False, "not_git", "Không đọc được thư mục .git.",
+                status=self.status(path),
+            )
+        git_dir = Path(git_dir_result.stdout.strip())
+        if not git_dir.is_absolute():
+            git_dir = path / git_dir
+        lock = git_dir / "index.lock"
+        if not lock.exists():
+            return OperationResult(
+                True, "no_lock", "Không có index.lock nào.",
+                status=self.status(path),
+            )
+        if self._git_process_running():
+            return OperationResult(
+                False, "git_running",
+                "Đang có tiến trình Git chạy, app không gỡ index.lock. "
+                "Đóng mọi công cụ Git khác rồi thử lại.",
+                status=self.status(path),
+            )
+        try:
+            lock.unlink()
+        except OSError as exc:
+            return OperationResult(
+                False, "lock_failed", f"Không gỡ được index.lock: {exc}",
+                status=self.status(path),
+            )
+        return OperationResult(
+            True, "lock_removed", "Đã gỡ index.lock.",
+            status=self.status(path),
+        )
+
+    def merge_trial(
+        self, repo: str | Path, *, on_progress=None,
+        inactivity_timeout: Optional[float] = None,
+    ) -> OperationResult:
+        """Trial-merge diverged histories safely.
+
+        Requires everything saved. Clean merge pushes to the main branch.
+        Conflict aborts back to the exact prior state, then pushes the
+        local commits to a new branch and returns a compare URL.
+        """
+        path = Path(repo).expanduser()
+        status = self.status(path)
+        if not status.is_git or status.issues:
+            return OperationResult(
+                False, "locked",
+                status.issues[0].message if status.issues
+                else "Project chưa có Git.",
+                status=status,
+            )
+        if status.changed:
+            return OperationResult(
+                False, "dirty",
+                "Hãy lưu hết file đã sửa trước khi Gộp thử.",
+                status=status,
+            )
+        if not status.origin_url or not status.branch:
+            return OperationResult(
+                False, "no_origin", "Repo chưa gắn GitHub.",
+                status=status,
+            )
+        fetched = self.fetch(
+            path, on_progress=on_progress,
+            inactivity_timeout=inactivity_timeout,
+        )
+        if not fetched.ok:
+            return OperationResult(
+                False, "fetch_failed",
+                "Không tải được bản mới từ GitHub để gộp thử.",
+                status=self.status(path), raw_error=fetched.stderr,
+            )
+        status = self.status(path)
+        if status.behind == 0:
+            return OperationResult(
+                True, "nothing_to_merge",
+                "GitHub không có commit mới nào để gộp.",
+                status=status,
+            )
+        remote_ref = f"origin/{status.branch}"
+        merge = self._git(
+            path, ["merge", "--no-edit", remote_ref], total_timeout=None,
+        )
+        if merge.ok:
+            push = self._git(
+                path, ["push", "--progress", "origin", status.branch],
+                progress=True, on_progress=on_progress,
+                inactivity_timeout=inactivity_timeout,
+            )
+            if not push.ok:
+                return OperationResult(
+                    False, "push_failed",
+                    "Gộp sạch trên máy nhưng đẩy lên GitHub chưa được. "
+                    "Bấm Lưu & Đẩy để thử lại.",
+                    status=self.status(path), raw_error=push.stderr,
+                    partial=True,
+                )
+            return OperationResult(
+                True, "merged",
+                "Gộp sạch, đã đẩy lên nhánh chính.",
+                status=self.status(path), pushed=True,
+            )
+        # Conflict or other merge failure: abort to exact prior state.
+        self._git(path, ["merge", "--abort"])
+        after = self.status(path)
+        if after.changed or after.issues:
+            return OperationResult(
+                False, "merge_abort_failed",
+                "Gộp gặp conflict và app chưa trả repo về nguyên trạng "
+                "được. Đừng bấm Đẩy, hãy kiểm tra lại project.",
+                status=after, raw_error=merge.stderr,
+            )
+        stamp = time.strftime("%Y%m%d-%H%M%S")
+        new_branch = f"git1click-gop-{stamp}"
+        push = self._git(
+            path,
+            ["push", "--progress", "origin",
+             f"HEAD:refs/heads/{new_branch}"],
+            progress=True, on_progress=on_progress,
+            inactivity_timeout=inactivity_timeout,
+        )
+        if not push.ok:
+            return OperationResult(
+                False, "branch_push_failed",
+                "Gộp gặp conflict, app đã hủy gộp và giữ nguyên repo, "
+                "nhưng đẩy sang nhánh mới chưa được.",
+                status=self.status(path), raw_error=push.stderr,
+            )
+        compare_url = None
+        web = self.github_url(path)
+        if web:
+            compare_url = f"{web}/compare/{status.branch}...{new_branch}"
+        return OperationResult(
+            True, "conflict_branch",
+            f"Gộp gặp conflict nên app đã hủy gộp, repo giữ nguyên. "
+            f"Commit của ông đã đẩy sang nhánh {new_branch}, mở trang "
+            "so sánh để xử lý tiếp trên GitHub.",
+            status=self.status(path), pushed=True,
+            compare_url=compare_url,
+        )
+
     def history(self, repo: str | Path, limit: int = 20) -> list[dict]:
         result = self._git(
             repo,
