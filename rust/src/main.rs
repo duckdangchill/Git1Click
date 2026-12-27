@@ -7,8 +7,8 @@
 use git_1_click::app_config;
 use git_1_click::core::{GitCore, OperationResult, RepoStatus};
 use git_1_click::github::GitHubOps;
-use git_1_click::runner::{which, CancelToken, ProgressCallback};
-use git_1_click::safety::{Finding, SecretAllowlist};
+use git_1_click::runner::{sanitize, which, CancelToken, ProgressCallback};
+use git_1_click::safety::{classify_path, scan_text, Finding, SecretAllowlist};
 use serde::Serialize;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -146,15 +146,13 @@ async fn load_accounts(state: State<'_, AppState>) -> Result<AccountsInfo, Strin
 
 fn truncate_diff(raw: &str, max_lines: usize) -> String {
     let mut out = String::new();
-    let mut count = 0usize;
-    for line in raw.lines() {
+    for (count, line) in raw.lines().enumerate() {
         if count >= max_lines {
             out.push_str(&format!("\n... (đã rút gọn sau {max_lines} dòng)"));
             break;
         }
         out.push_str(line);
         out.push('\n');
-        count += 1;
     }
     out
 }
@@ -167,13 +165,31 @@ async fn file_diff(
 ) -> Result<String, String> {
     let core = Arc::clone(&state.core);
     tauri::async_runtime::spawn_blocking(move || {
+        // Diff không bao giờ lộ nội dung file nhạy cảm hay key trong code.
+        let normalized = file.replace('\\', "/");
+        if normalized.starts_with('/') || normalized.split('/').any(|c| c == "..") {
+            return String::from("(Đường dẫn file không hợp lệ.)");
+        }
+        if classify_path(&normalized, None, true, None)
+            .iter()
+            .any(|f| f.is_blocking())
+        {
+            return String::from(
+                "(File nhạy cảm bị chặn an toàn — app không hiển thị nội dung diff.)",
+            );
+        }
         let repo = Path::new(&path);
         let mut r = core.git(repo, &["diff", "--no-color", "HEAD", "--", &file]);
         if !r.ok || r.stdout.trim().is_empty() {
             r = core.git(repo, &["diff", "--no-color", "--", &file]);
         }
         if r.ok && !r.stdout.trim().is_empty() {
-            return truncate_diff(&r.stdout, 260);
+            if !scan_text(&normalized, &r.stdout, true, None, None, None).is_empty() {
+                return String::from(
+                    "(Diff chứa mẫu key/bí mật — app không hiển thị nội dung.)",
+                );
+            }
+            return truncate_diff(&sanitize(&r.stdout), 260);
         }
         let target = repo.join(&file);
         if target.is_file() {
@@ -185,9 +201,13 @@ async fn file_diff(
                     );
                 }
                 let text = String::from_utf8_lossy(&bytes);
+                if !scan_text(&normalized, &text, false, None, None, None).is_empty() {
+                    return String::from(
+                        "(File chứa mẫu key/bí mật — app không hiển thị nội dung.)",
+                    );
+                }
                 let mut out = String::from("+++ File mới (chưa commit)\n");
-                let mut count = 0usize;
-                for line in text.lines() {
+                for (count, line) in text.lines().enumerate() {
                     if count >= 120 {
                         out.push_str("\n... (đã rút gọn ở 120 dòng đầu)");
                         break;
@@ -196,7 +216,6 @@ async fn file_diff(
                     out.push(' ');
                     out.push_str(line);
                     out.push('\n');
-                    count += 1;
                 }
                 return out;
             }

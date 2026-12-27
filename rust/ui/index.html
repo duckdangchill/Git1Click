@@ -119,8 +119,8 @@
     height: 100%;
     background-color: var(--bg);
     color: var(--text);
-    font-family: "JetBrains Mono", "Fira Code", "Cascadia Code", ui-monospace, "SFMono-Regular", Menlo, Consolas, "Noto Sans Mono", system-ui, -apple-system, "Segoe UI", "Noto Sans", monospace;
-    font-size: 13px;
+    font-family: "JetBrains Mono", "Inter", "Be Vietnam Pro", "Noto Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 14.5px;
     overflow: hidden;
   }
 
@@ -145,12 +145,11 @@
     position: relative;
     z-index: 2;
     height: 100vh;
+    width: 100%;
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    padding: 12px 14px;
-    max-width: 1440px;
-    margin: 0 auto;
+    gap: 14px;
+    padding: 16px 20px;
   }
 
   /* ── MACOS TRAFFIC LIGHTS ── */
@@ -184,13 +183,13 @@
   .brand-cluster { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
   .logo-wrap { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
   .logo {
-    font-size: 17px;
+    font-size: 20px;
     font-weight: 800;
-    letter-spacing: 0.7px;
+    letter-spacing: 0.6px;
     color: var(--text);
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 9px;
   }
   .logo-mark {
     width: 23px; height: 23px; border-radius: 6px;
@@ -284,15 +283,15 @@
     align-items: center;
     justify-content: center;
     gap: 6px;
-    padding: 8px 13px;
-    border-radius: 9px;
+    padding: 9px 15px;
+    border-radius: 10px;
     border: 2px solid var(--border);
     background: var(--card);
     color: var(--text);
     font-family: inherit;
-    font-size: 11.5px;
+    font-size: 13px;
     font-weight: 800;
-    letter-spacing: 0.3px;
+    letter-spacing: 0.25px;
     cursor: pointer;
     box-shadow: var(--shadow-sm);
     transition: transform 0.18s var(--spring), box-shadow 0.18s var(--spring), background 0.15s ease;
@@ -312,15 +311,15 @@
     cursor: not-allowed;
     box-shadow: none;
   }
-  .btn-sm { padding: 5px 10px; font-size: 11px; }
+  .btn-sm { padding: 6px 11px; font-size: 12px; }
   .btn-ghost { background: var(--card-inner); }
 
   .btn-primary {
     background: var(--accent);
     color: #ffffff;
     border-color: var(--border);
-    font-size: 12.5px;
-    padding: 10px 18px;
+    font-size: 13.5px;
+    padding: 11px 20px;
     text-transform: uppercase;
     letter-spacing: 0.45px;
     box-shadow: var(--shadow-soft);
@@ -351,8 +350,8 @@
     flex: 1;
     min-height: 0;
     display: grid;
-    grid-template-columns: 310px minmax(0, 1fr);
-    gap: 14px;
+    grid-template-columns: 345px minmax(0, 1fr);
+    gap: 16px;
   }
 
   /* ── PANELS ── */
@@ -476,8 +475,8 @@
   .project-name {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    font-size: 12.5px;
+    gap: 7px;
+    font-size: 14px;
     font-weight: 800;
     color: var(--text);
     min-width: 0;
@@ -573,12 +572,41 @@
   }
   .repo-hero-main { display: flex; flex-direction: column; gap: 5px; min-width: 0; flex: 1; }
   .repo-hero-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .repo-title { font-size: 17px; font-weight: 800; color: var(--text); }
-  .repo-meta-line { font-size: 11.5px; color: var(--text-dim); word-break: break-all; line-height: 1.45; }
-  .repo-summary { font-size: 11.5px; font-weight: 700; color: var(--text); }
+  .repo-title { font-size: 20px; font-weight: 800; color: var(--text); }
+  .repo-meta-line { font-size: 12.5px; color: var(--text-dim); word-break: break-all; line-height: 1.5; }
+  .repo-summary { font-size: 13px; font-weight: 700; color: var(--text); }
 
   /* ── FINDINGS ── */
-  .findings-box { display: flex; flex-direction: column; gap: 8px; }
+  .findings-wrap {
+    border: 2px solid var(--border);
+    border-radius: 11px;
+    overflow: hidden;
+    background: var(--card);
+    flex-shrink: 0;
+  }
+  .findings-wrap.has-block { border-color: var(--red); }
+  .findings-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    background: var(--card-inner);
+    border-bottom: 2px solid var(--border-subtle);
+    font-size: 11.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.45px;
+  }
+  .findings-box {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px;
+    max-height: 220px;
+    overflow-y: auto;
+  }
+  .findings-box.collapsed { display: none; }
   .finding-card {
     display: flex;
     align-items: center;
@@ -926,6 +954,7 @@ let logBuffer = "";
 let activeDiffFile = null;
 let activeDiffText = "";
 let activeDiffLoading = false;
+let findingsCollapsed = false;
 let lastFocusRefresh = 0;
 
 /* ── THEME SWITCH (LIGHT / DARK) ── */
@@ -1130,7 +1159,17 @@ function renderDetail() {
     .map(i => `<div class="banner err"><b>${esc(i.message)}</b>${i.guidance ? `<div>${esc(i.guidance)}</div>` : ""}</div>`)
     .join("");
 
-  const findingsHtml = ordered.length ? `<div class="findings-box">${
+  const findingsSummary = [
+    blocked.length ? `▲ ${blocked.length} bị chặn` : "",
+    warns.length ? `! ${warns.length} cảnh báo` : ""
+  ].filter(Boolean).join(" · ");
+
+  const findingsHtml = ordered.length ? `<div class="findings-wrap ${blocked.length ? "has-block" : ""}">
+    <div class="findings-head">
+      <span>${esc(findingsSummary)}</span>
+      <button class="btn btn-sm btn-ghost" id="btnToggleFindings" type="button">${findingsCollapsed ? "Mở rộng" : "Thu gọn"}</button>
+    </div>
+    <div class="findings-box ${findingsCollapsed ? "collapsed" : ""}">${
     ordered.slice(0, 200).map((f, i) => `
       <div class="finding-card ${f.severity === "block" ? "" : "warn-card"}">
         <div class="finding-info">
@@ -1143,7 +1182,7 @@ function renderDetail() {
           ${f.pattern_id ? `<button class="btn btn-sm btn-ghost" data-act="allow" data-i="${i}" type="button" ${busy ? "disabled" : ""}>Bỏ qua dòng này</button>` : ""}
         </div>
       </div>`).join("")
-  }${ordered.length > 200 ? `<div class="repo-meta-line">…và ${ordered.length - 200} cảnh báo khác</div>` : ""}</div>` : "";
+  }${ordered.length > 200 ? `<div class="repo-meta-line">…và ${ordered.length - 200} cảnh báo khác</div>` : ""}</div></div>` : "";
 
   const filesHtml = st.changed.length ? `
     <div class="bp-box">
@@ -1229,6 +1268,7 @@ function renderDetail() {
   const on = (id, fn) => { const n = $(id); if (n) n.addEventListener("click", fn); };
   on("#open-gh", () => opener.openUrl(p.github_url));
   on("#refresh", () => refreshOne(st.path));
+  on("#btnToggleFindings", () => { findingsCollapsed = !findingsCollapsed; renderDetail(); });
   on("#btnCloseDiff", () => { activeDiffFile = null; activeDiffText = ""; renderDetail(); });
   on("#btnClearLog", () => { logBuffer = ""; const l = $("#log"); if (l) l.textContent = ""; });
   on("#push", () => runOp("save_push", { path: st.path, message: $("#msg").value, fingerprint: st.fingerprint, confirm_large: false }, p));
