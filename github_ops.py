@@ -303,6 +303,77 @@ class GitHubOps:
             email = f"{data.get('id')}+{login}@users.noreply.github.com"
         return self.core.set_identity(name, str(email))
 
+    # ----------------------------------------------------------------- clone
+    def list_repos(self, cwd: str | Path) -> tuple[list[dict], str]:
+        """Repos of the active account: [{name, url, private}]."""
+        result = self.gh.run(
+            ["repo", "list", "--limit", "100", "--json",
+             "nameWithOwner,url,isPrivate"],
+            cwd,
+        )
+        if not result.ok:
+            return [], result.stderr or "Không đọc được danh sách repo."
+        try:
+            data = json.loads(result.stdout)
+        except ValueError:
+            return [], "GitHub trả danh sách repo không đọc được."
+        repos = [
+            {
+                "name": item.get("nameWithOwner", ""),
+                "url": item.get("url", ""),
+                "private": bool(item.get("isPrivate")),
+            }
+            for item in data if item.get("nameWithOwner")
+        ]
+        return repos, ""
+
+    def clone_repo(
+        self, url: str, dest_parent: str | Path, *,
+        on_progress=None, cancel_token=None,
+    ) -> OperationResult:
+        """Clone into dest_parent/<repo-name>; never overwrite files."""
+        parsed = parse_github_url(url)
+        if parsed is None:
+            return OperationResult(
+                False, "bad_url",
+                "Link không phải repo GitHub hợp lệ.",
+            )
+        _owner, name = parsed
+        parent = Path(dest_parent).expanduser()
+        dest = parent / name
+        if dest.exists() and any(dest.iterdir()):
+            return OperationResult(
+                False, "dest_not_empty",
+                f"Thư mục {dest} đã có file, app không ghi đè. "
+                "Hãy chọn thư mục khác.",
+            )
+        parent.mkdir(parents=True, exist_ok=True)
+        result = self.core.runner.run(
+            ["clone", "--progress", url, str(dest)],
+            parent,
+            progress=True,
+            on_progress=on_progress,
+            cancel_token=cancel_token,
+            inactivity_timeout=120,
+        )
+        if result.cancelled:
+            return OperationResult(
+                False, "cancelled", "Đã hủy tải repo.",
+                status=self.core.status(dest) if dest.exists() else None,
+                cancelled=True,
+            )
+        if not result.ok:
+            return OperationResult(
+                False, "clone_failed",
+                "Tải repo chưa được. Kiểm tra link, quyền truy cập "
+                "và mạng rồi thử lại.",
+                raw_error=result.stderr,
+            )
+        return OperationResult(
+            True, "cloned", f"Đã tải {name} về {dest}.",
+            status=self.core.status(dest),
+        )
+
     def repo_exists(self, cwd: str | Path, owner: str, name: str) -> Optional[bool]:
         """True exists, False free, None could not tell."""
         result = self.gh.run(

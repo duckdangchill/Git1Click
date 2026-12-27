@@ -89,6 +89,11 @@ if args[:2] == ["auth", "login"]:
 if args[:2] in (["auth", "setup-git"], ["auth", "switch"],
                 ["auth", "logout"]):
     raise SystemExit(0)
+if args[:2] == ["repo", "list"]:
+    print('[{{"nameWithOwner": "duck/Git1Click",'
+          ' "url": "https://github.com/duck/Git1Click",'
+          ' "isPrivate": false}}]')
+    raise SystemExit(0)
 if args[:2] == ["api", "user"]:
     if "--jq" in args:
         print("duck")
@@ -202,6 +207,49 @@ raise SystemExit(2)
         self.assertEqual(old, ("Test", "test@example.com"))
         self.assertEqual(new, ("Duck", "42+duck@users.noreply.github.com"))
 
+    def test_list_repos(self):
+        repos, error = self.fake_gh().list_repos(self.base)
+        self.assertEqual(error, "")
+        self.assertEqual(repos[0]["name"], "duck/Git1Click")
+
+    def test_clone_refuses_non_empty_dest_and_bad_url(self):
+        ops = self.fake_gh()
+        dest = self.base / "parent" / "Git1Click"
+        dest.mkdir(parents=True)
+        (dest / "file.txt").write_text("x\n", encoding="utf-8")
+        result = ops.clone_repo(
+            "https://github.com/duck/Git1Click", self.base / "parent"
+        )
+        self.assertFalse(result.ok)
+        self.assertEqual(result.stage, "dest_not_empty")
+        self.assertTrue((dest / "file.txt").exists())
+        bad = ops.clone_repo("https://example.com/x/y", self.base)
+        self.assertEqual(bad.stage, "bad_url")
+
+    def test_clone_success_via_url_rewrite(self):
+        import subprocess as sp
+
+        remote = self.base / "src.git"
+        sp.run([REAL_GIT, "init", "--bare", "-b", "main", str(remote)],
+               check=True, capture_output=True)
+        seed = self.make_local_repo("seed")
+        git(seed, "push", str(remote), "main")
+        # Rewrite the GitHub URL to the local bare remote for the test.
+        config = self.base / "gitconfig-test"
+        config.write_text(
+            f'[url "file://{remote}"]\n'
+            "\tinsteadOf = https://github.com/duck/src\n",
+            encoding="utf-8",
+        )
+        self.core.runner.extra_env["GIT_CONFIG_GLOBAL"] = str(config)
+        result = self.fake_gh().clone_repo(
+            "https://github.com/duck/src", self.base / "downloads"
+        )
+        self.assertTrue(result.ok, result.message + result.raw_error)
+        self.assertTrue(
+            (self.base / "downloads" / "src" / "app.py").exists()
+        )
+
     # ---------------------------------------------------------- chưa có Git
     def test_init_and_create_private_by_default(self):
         project = self.base / "du-an-moi"
@@ -221,7 +269,7 @@ raise SystemExit(2)
         result = ops.init_and_create(
             project, "du-an-moi", expected_fingerprint=preview.fingerprint
         )
-        self.assertTrue(result.ok, result.message)
+        self.assertTrue(result.ok, result.message + result.raw_error)
         self.assertTrue(result.pushed)
         calls = (self.remotes / "calls.log").read_text(encoding="utf-8")
         self.assertIn("repo create du-an-moi --private", calls)
@@ -272,7 +320,7 @@ raise SystemExit(2)
         (project / "main.py").write_text("print(1)\n", encoding="utf-8")
         (project / "requirements.txt").write_text("requests\n", encoding="utf-8")
         result = self.fake_gh().init_and_create(project, "co-gitignore")
-        self.assertTrue(result.ok, result.message)
+        self.assertTrue(result.ok, result.message + result.raw_error)
         content = (project / ".gitignore").read_text(encoding="utf-8")
         self.assertIn("dong-cua-duck/", content)
         self.assertIn("__pycache__/", content)
@@ -287,7 +335,7 @@ raise SystemExit(2)
         result = self.fake_gh().create_for_existing(
             repo, "local-repo", expected_fingerprint=status.fingerprint
         )
-        self.assertTrue(result.ok, result.message)
+        self.assertTrue(result.ok, result.message + result.raw_error)
         log = git(repo, "log", "--format=%H").stdout
         self.assertIn(before, log)
         self.assertEqual(self.core.status(repo).badge, "Sạch")
@@ -346,7 +394,7 @@ raise SystemExit(2)
             result = self.fake_gh().attach_existing(repo, str(bare))
         finally:
             github_ops.parse_github_url = real_parse
-        self.assertTrue(result.ok, result.message)
+        self.assertTrue(result.ok, result.message + result.raw_error)
         self.assertTrue(result.pushed)
         self.assertEqual(self.core.status(repo).badge, "Sạch")
 

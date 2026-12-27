@@ -259,6 +259,7 @@ class Bridge(QObject):
     login_done = Signal(object)
     accounts_ready = Signal(object, object)
     identity_ready = Signal(object, object, str)
+    repos_ready = Signal(object, str)
 
 
 class GitOneClickWindow(QMainWindow):
@@ -351,6 +352,9 @@ class GitOneClickWindow(QMainWindow):
         add_button.setObjectName("primary")
         add_button.clicked.connect(self._add_project)
         left.addWidget(add_button)
+        self.clone_button = QPushButton("Tải repo từ GitHub")
+        self.clone_button.clicked.connect(self._on_clone)
+        left.addWidget(self.clone_button)
         layout.addLayout(left, 0)
         self.cards_list.setFixedWidth(320)
 
@@ -1297,7 +1301,10 @@ class GitOneClickWindow(QMainWindow):
         )
 
     def _on_cancel(self) -> None:
-        if self.core.operations.cancel_current():
+        token = getattr(self, "_clone_token", None)
+        if token is not None:
+            token.cancel()
+        if self.core.operations.cancel_current() or token is not None:
             self._log("Đang hủy thao tác…")
             self.progress_label.setText("Đang hủy…")
 
@@ -1309,6 +1316,11 @@ class GitOneClickWindow(QMainWindow):
             ask(self, "Đang chạy thao tác khác", result.message, ["Đã hiểu"])
             return
         self._finish_operation_ui()
+        if context.get("action") == "clone" and result.ok and result.status:
+            if result.status.path not in self.projects:
+                self.projects.append(result.status.path)
+                app_config.save_projects(self.projects)
+            self.selected = result.status.path
         if getattr(result, "compare_url", None):
             webbrowser.open(result.compare_url)
         if result.status is not None:
@@ -1498,6 +1510,112 @@ class GitOneClickWindow(QMainWindow):
         )
 
     # --------------------------------------------------------------- actions
+    def _on_clone(self) -> None:
+        if self.running_repo is not None or self._previewing:
+            self._log("Đang chạy thao tác khác, chờ xong rồi tải repo.")
+            return
+        dialog = QDialog(self)
+        dialog.setWindowTitle("Tải repo từ GitHub")
+        dialog.setModal(True)
+        dialog.setMinimumWidth(560)
+        layout = QVBoxLayout(dialog)
+        layout.setContentsMargins(22, 18, 22, 18)
+        layout.setSpacing(12)
+        heading = QLabel("Chọn repo của tài khoản hoặc dán link")
+        heading.setStyleSheet("font-size: 17px; font-weight: 700;")
+        layout.addWidget(heading)
+        repo_list = QListWidget()
+        repo_list.addItem("Đang tải danh sách repo…")
+        layout.addWidget(repo_list)
+        url_entry = QLineEdit()
+        url_entry.setPlaceholderText(
+            "Hoặc dán link: https://github.com/chu/repo"
+        )
+        layout.addWidget(url_entry)
+        dest_label = QLabel(f"Thư mục chứa: {Path.home()}")
+        dest_label.setObjectName("muted")
+        dest_label.setWordWrap(True)
+        layout.addWidget(dest_label)
+        dest = {"path": str(Path.home())}
+        row = QHBoxLayout()
+        pick_button = QPushButton("Chọn thư mục chứa")
+        clone_button = QPushButton("Tải về")
+        clone_button.setObjectName("primary")
+        cancel_button = QPushButton("Hủy")
+        row.addWidget(pick_button)
+        row.addWidget(clone_button, 1)
+        row.addWidget(cancel_button)
+        layout.addLayout(row)
+        repos_box: dict = {"repos": []}
+
+        def fill_repos(repos, error):
+            repo_list.clear()
+            repos_box["repos"] = repos
+            if error:
+                repo_list.addItem(error)
+                return
+            if not repos:
+                repo_list.addItem("Tài khoản chưa có repo nào.")
+            for repo in repos:
+                label = repo["name"] + (" (Private)" if repo["private"] else "")
+                repo_list.addItem(label)
+
+        def load_repos():
+            repos, error = self.github.list_repos(Path.home())
+            self.bridge.repos_ready.emit(repos, error)
+
+        self.bridge.repos_ready.connect(fill_repos)
+        threading.Thread(target=load_repos, daemon=True).start()
+
+        def pick_dest():
+            chosen = QFileDialog.getExistingDirectory(
+                dialog, "Chọn thư mục chứa repo", dest["path"]
+            )
+            if chosen:
+                dest["path"] = chosen
+                dest_label.setText(f"Thư mục chứa: {chosen}")
+
+        pick_button.clicked.connect(pick_dest)
+        cancel_button.clicked.connect(dialog.reject)
+        chosen_url = {}
+
+        def accept():
+            url = url_entry.text().strip()
+            if not url:
+                row_index = repo_list.currentRow()
+                repos = repos_box["repos"]
+                if 0 <= row_index < len(repos):
+                    url = repos[row_index]["url"]
+            if not url:
+                self._log("Hãy chọn repo trong danh sách hoặc dán link.")
+                return
+            chosen_url["url"] = url
+            dialog.accept()
+
+        clone_button.clicked.connect(accept)
+        repo_list.itemDoubleClicked.connect(lambda _item: accept())
+        accepted = dialog.exec() == QDialog.DialogCode.Accepted
+        try:
+            self.bridge.repos_ready.disconnect(fill_repos)
+        except Exception:
+            pass
+        if not accepted or not chosen_url.get("url"):
+            return
+        url = chosen_url["url"]
+        parent = dest["path"]
+        from git_core import CancelToken
+
+        self._clone_token = CancelToken()
+        self._run_operation(
+            parent,
+            "Đang tải repo từ GitHub…",
+            lambda progress: self.github.clone_repo(
+                url, parent, on_progress=progress,
+                cancel_token=self._clone_token,
+            ),
+            {"action": "clone", "repo": parent},
+        )
+
     def _add_project(self) -> None:
         chosen = QFileDialog.getExistingDirectory(
             self, "Chọn thư mục project", str(Path.home())
