@@ -1,90 +1,908 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Git 1 Click</title>
 <style>
-:root{--bg:#0f172a;--panel:#1e293b;--panel2:#16213a;--border:#334155;--text:#e2e8f0;--muted:#94a3b8;--accent:#2563eb;--accent2:#1d4ed8;--danger:#f87171;--danger-bg:#3b1d24;--warn:#fbbf24;--warn-bg:#3a2f14;--ok:#4ade80;--radius:10px}
-*{box-sizing:border-box}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI","Noto Sans","Be Vietnam Pro",Inter,sans-serif;font-size:14px}
-#app{display:flex;height:100vh;overflow:hidden}
-aside{width:320px;min-width:260px;max-width:38vw;border-right:1px solid var(--border);display:flex;flex-direction:column;padding:14px;gap:10px;background:var(--panel2)}
-main{flex:1;min-width:0;overflow-y:auto;padding:18px 20px}
-h1{font-size:19px;margin:0}
-.sub{color:var(--muted);font-size:12.5px;margin-top:2px}
-input,textarea,select{background:#0b1222;color:var(--text);border:1px solid var(--border);border-radius:8px;padding:9px 11px;font:inherit;width:100%}
-input:focus,textarea:focus{outline:2px solid var(--accent);border-color:transparent}
-button{background:#334155;color:var(--text);border:1px solid #475569;border-radius:9px;padding:9px 14px;font:inherit;cursor:pointer}
-button:hover:not(:disabled){background:#3f5069}
-button:disabled{opacity:.45;cursor:not-allowed}
-button.primary{background:var(--accent);border-color:var(--accent2);font-weight:600;padding:12px 18px;font-size:15px}
-button.primary:hover:not(:disabled){background:var(--accent2)}
-button.danger{border-color:#7f1d1d;color:#fca5a5}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-#cards{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;min-height:0}
-.card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:11px 12px;cursor:pointer}
-.card.sel{border-color:var(--accent)}
-.card .name{font-weight:600;display:flex;justify-content:space-between;gap:8px}
-.card .meta{color:var(--muted);font-size:12px;margin-top:3px;word-break:break-all}
-.badge{font-size:11px;padding:2px 8px;border-radius:99px;background:#334155;white-space:nowrap}
-.badge.bad{background:var(--danger-bg);color:var(--danger)}
-.badge.ok{background:#14301f;color:var(--ok)}
-.badge.warn{background:var(--warn-bg);color:var(--warn)}
-.account{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px}
-.account .who{font-weight:600;margin-bottom:8px}
-.banner{border-radius:var(--radius);padding:11px 13px;margin-bottom:12px}
-.banner.err{background:var(--danger-bg);border:1px solid #7f1d1d}
-.banner.warn{background:var(--warn-bg);border:1px solid #92600a}
-.title-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.title-row h2{margin:0;font-size:20px}
-.meta{color:var(--muted);margin:6px 0 14px;word-break:break-all}
-.panel{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:13px;margin-bottom:14px}
-.finding{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--border);flex-wrap:wrap}
-.finding:last-child{border-bottom:none}
-.finding .grow{flex:1;min-width:220px}
-.finding .path{font-weight:600;word-break:break-all}
-.finding .reason{color:var(--muted);font-size:12.5px}
-.tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px}
-.tag.block{background:var(--danger-bg);color:var(--danger)}
-.tag.warn{background:var(--warn-bg);color:var(--warn)}
-.files{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;max-height:300px;overflow-y:auto}
-.files div{padding:3px 0;word-break:break-all}
-.st{color:var(--muted);display:inline-block;min-width:74px}
-.st.bad{color:var(--danger)}
-#log{min-height:44px;background:#0b1222;border:1px solid var(--border);border-radius:var(--radius);padding:11px 13px;white-space:pre-wrap;word-break:break-word;max-height:220px;overflow-y:auto;font-size:12.5px;color:#cbd5e1}
-#progress{display:none;margin-bottom:12px}
-.bar{height:8px;background:#0b1222;border-radius:99px;overflow:hidden}
-.bar i{display:block;height:100%;width:35%;background:var(--accent);border-radius:99px}
-dialog{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:12px;max-width:560px;width:92vw;padding:20px}
-dialog::backdrop{background:rgba(2,6,23,.7)}
-dialog h3{margin-top:0}
-.code{font-size:30px;font-weight:700;letter-spacing:3px;text-align:center;padding:14px;background:#0b1222;border-radius:10px;margin:12px 0}
-label{display:block;margin:10px 0 5px;color:var(--muted)}
-.check{display:flex;gap:8px;align-items:center;margin:12px 0}
-.check input{width:auto}
-.empty{color:var(--muted);text-align:center;padding:40px 10px}
-@media(max-width:900px){aside{width:250px;min-width:220px}}
+  /* =====================================================================
+     GIT 1 CLICK — MACOS BLUEPRINT (LIGHT & MIDNIGHT DARK)
+     100% Offline, CSP-Safe, Tactile Grid Paper Design System
+     ===================================================================== */
+  :root {
+    --bg: #e6e9ee;
+    --grid: #ccd3dd;
+    --card: #ffffff;
+    --card-inner: #f1f4f8;
+    --card-hover: #e8edf4;
+    --text: #0f172a;
+    --text-dim: #475569;
+    --text-muted: #64748b;
+    --border: #0f172a;
+    --border-subtle: #cbd5e1;
+
+    --shadow-color: #64748b;
+    --shadow-soft: 4px 4px 0 var(--shadow-color);
+    --shadow-sm: 2.5px 2.5px 0 var(--shadow-color);
+    --shadow-hover: 5px 5px 0 var(--shadow-color);
+
+    --accent: #0071e3;
+    --accent-hover: #0077ed;
+    --accent-active: #005bb5;
+    --accent-soft: #eff6ff;
+    --accent-glow: rgba(0, 113, 227, 0.25);
+    --accent-ring: rgba(0, 113, 227, 0.16);
+
+    --green: #10b981;
+    --green-badge: #059669;
+    --green-soft: #ecfdf5;
+    --amber: #f59e0b;
+    --amber-text: #b45309;
+    --amber-soft: #fffbeb;
+    --red: #ef4444;
+    --red-text: #b91c1c;
+    --red-soft: #fef2f2;
+
+    --diff-add-bg: #dcfce7;
+    --diff-add-text: #166534;
+    --diff-del-bg: #fee2e2;
+    --diff-del-text: #991b1b;
+    --diff-hunk-bg: #eff6ff;
+    --diff-hunk-text: #1d4ed8;
+
+    --skeleton-hi: #dfe5ee;
+    --backdrop: rgba(15, 23, 42, 0.48);
+    --finding-shadow: rgba(239, 68, 68, 0.25);
+    --disabled-bg: #94a3b8;
+    --disabled-text: #ffffff;
+
+    --mac-red: #ff5f56;
+    --mac-yellow: #ffbd2e;
+    --mac-green: #27c93f;
+
+    --grid-size: 18px;
+    --spring: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  /* ── Blueprint Midnight Dark (Crisp Slate + Solid Tactile Shadows) ── */
+  html.dark {
+    --bg: #0f141d;
+    --grid: #1b2434;
+    --card: #161d29;
+    --card-inner: #101620;
+    --card-hover: #1e2838;
+    --text: #f1f5f9;
+    --text-dim: #94a3b8;
+    --text-muted: #64748b;
+    --border: #3b4b63;
+    --border-subtle: #253143;
+
+    --shadow-color: #05080f;
+    --shadow-soft: 4px 4px 0 var(--shadow-color);
+    --shadow-sm: 2.5px 2.5px 0 var(--shadow-color);
+    --shadow-hover: 5px 5px 0 var(--shadow-color);
+
+    --accent: #2f8cff;
+    --accent-hover: #4ea0ff;
+    --accent-active: #1a73e8;
+    --accent-soft: rgba(47, 140, 255, 0.14);
+    --accent-glow: rgba(47, 140, 255, 0.30);
+    --accent-ring: rgba(47, 140, 255, 0.24);
+
+    --green: #34d399;
+    --green-badge: #34d399;
+    --green-soft: rgba(16, 185, 129, 0.14);
+    --amber: #fbbf24;
+    --amber-text: #fcd34d;
+    --amber-soft: rgba(245, 158, 11, 0.14);
+    --red: #f87171;
+    --red-text: #fca5a5;
+    --red-soft: rgba(239, 68, 68, 0.15);
+
+    --diff-add-bg: rgba(16, 185, 129, 0.16);
+    --diff-add-text: #6ee7b7;
+    --diff-del-bg: rgba(239, 68, 68, 0.18);
+    --diff-del-text: #fca5a5;
+    --diff-hunk-bg: rgba(47, 140, 255, 0.14);
+    --diff-hunk-text: #93c5fd;
+
+    --skeleton-hi: #222e42;
+    --backdrop: rgba(4, 7, 13, 0.72);
+    --finding-shadow: rgba(248, 113, 113, 0.22);
+    --disabled-bg: #263244;
+    --disabled-text: #7c8da6;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: "JetBrains Mono", "Fira Code", "Cascadia Code", ui-monospace, "SFMono-Regular", Menlo, Consolas, "Noto Sans Mono", system-ui, -apple-system, "Segoe UI", "Noto Sans", monospace;
+    font-size: 13px;
+    overflow: hidden;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: var(--grid-size) var(--grid-size);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  ::-webkit-scrollbar { width: 7px; height: 7px; }
+  ::-webkit-scrollbar-track { background: var(--card-inner); border-left: 1px solid var(--border-subtle); }
+  ::-webkit-scrollbar-thumb { background: var(--shadow-color); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text-dim); }
+
+  .app-shell {
+    position: relative;
+    z-index: 2;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 12px 14px;
+    max-width: 1440px;
+    margin: 0 auto;
+  }
+
+  /* ── MACOS TRAFFIC LIGHTS ── */
+  .mac-dots { display: inline-flex; gap: 6px; align-items: center; flex-shrink: 0; }
+  .mac-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    border: 1px solid rgba(15, 23, 42, 0.22);
+    transition: transform 0.2s var(--spring);
+  }
+  html.dark .mac-dot { border-color: rgba(0, 0, 0, 0.4); }
+  .mac-dot.close { background: var(--mac-red); }
+  .mac-dot.min { background: var(--mac-yellow); }
+  .mac-dot.max { background: var(--mac-green); }
+
+  /* ── HEADER BAR ── */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 16px;
+    background: var(--card);
+    border: 2.5px solid var(--border);
+    border-radius: 13px;
+    box-shadow: var(--shadow-soft);
+    flex-wrap: wrap;
+    flex-shrink: 0;
+  }
+  .header:hover .mac-dot { transform: scale(1.1); }
+
+  .brand-cluster { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .logo-wrap { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .logo {
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: 0.7px;
+    color: var(--text);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .logo-mark {
+    width: 23px; height: 23px; border-radius: 6px;
+    background: var(--accent);
+    border: 2px solid var(--border);
+    color: #ffffff;
+    display: inline-flex; align-items: center; justify-content: center;
+    box-shadow: 1.5px 1.5px 0 var(--shadow-color);
+  }
+  .logo-sub {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    color: var(--text-dim);
+  }
+
+  .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  /* Segmented Light/Dark Theme Switch */
+  .theme-switch {
+    display: inline-flex;
+    align-items: center;
+    padding: 2.5px;
+    background: var(--card-inner);
+    border: 2px solid var(--border);
+    border-radius: 9px;
+    box-shadow: var(--shadow-sm);
+    gap: 2px;
+  }
+  .theme-opt {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 9px;
+    border-radius: 6px;
+    border: 1.5px solid transparent;
+    background: transparent;
+    color: var(--text-dim);
+    font-family: inherit;
+    font-size: 10.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    cursor: pointer;
+    transition: all 0.16s var(--spring);
+  }
+  .theme-opt:hover { color: var(--text); }
+  .theme-opt.active {
+    background: var(--card);
+    color: var(--text);
+    border-color: var(--border);
+    box-shadow: 1.5px 1.5px 0 var(--shadow-color);
+  }
+  html.dark .theme-opt.active {
+    background: var(--accent);
+    color: #ffffff;
+    border-color: var(--accent-hover);
+  }
+
+  /* Account Status Pill */
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 12px;
+    background: var(--card-inner);
+    border: 2px solid var(--border);
+    border-radius: 999px;
+    box-shadow: var(--shadow-sm);
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.2s var(--spring);
+  }
+  .status-pill:hover { transform: translateY(-1.5px); background: var(--card-hover); }
+  .live-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.28);
+  }
+  .live-dot.off { background: var(--amber); box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.28); }
+  .live-dot.loading { background: var(--accent); animation: pulse 1.1s infinite; }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+  /* ── BUTTONS ── */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 13px;
+    border-radius: 9px;
+    border: 2px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    cursor: pointer;
+    box-shadow: var(--shadow-sm);
+    transition: transform 0.18s var(--spring), box-shadow 0.18s var(--spring), background 0.15s ease;
+    white-space: nowrap;
+  }
+  .btn:hover:not(:disabled) {
+    transform: translateY(-1.5px);
+    background: var(--card-hover);
+    box-shadow: var(--shadow-soft);
+  }
+  .btn:active:not(:disabled) {
+    transform: scale(0.97) translateY(1px);
+    box-shadow: 1px 1px 0 var(--shadow-color);
+  }
+  .btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+  .btn-sm { padding: 5px 10px; font-size: 11px; }
+  .btn-ghost { background: var(--card-inner); }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #ffffff;
+    border-color: var(--border);
+    font-size: 12.5px;
+    padding: 10px 18px;
+    text-transform: uppercase;
+    letter-spacing: 0.45px;
+    box-shadow: var(--shadow-soft);
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: var(--accent-hover);
+    color: #ffffff;
+    box-shadow: 0 8px 18px var(--accent-glow), var(--shadow-hover);
+  }
+  .btn-primary:disabled {
+    background: var(--disabled-bg);
+    color: var(--disabled-text);
+    opacity: 0.9;
+  }
+
+  .btn-danger {
+    background: var(--red-soft);
+    color: var(--red-text);
+    border-color: var(--red);
+  }
+  .btn-danger:hover:not(:disabled) {
+    background: var(--red);
+    color: #ffffff;
+  }
+
+  /* ── MAIN 2-COL GRID ── */
+  .main-grid {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 310px minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  /* ── PANELS ── */
+  .panel {
+    background: var(--card);
+    border: 2.5px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--shadow-soft);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .panel-header {
+    padding: 10px 14px;
+    background: var(--card-inner);
+    border-bottom: 2.5px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .panel-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 11.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.65px;
+    color: var(--text);
+  }
+  .panel-title-wrap .slash { color: var(--accent); font-weight: 800; }
+
+  .panel-body {
+    padding: 13px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  /* ── INPUTS & LABELS ── */
+  .field-label {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--text-dim);
+    margin-bottom: 5px;
+  }
+  .field-label::before { content: ">"; color: var(--accent); font-weight: 800; }
+
+  .bp-input, .bp-textarea {
+    width: 100%;
+    padding: 8px 11px;
+    background: var(--card-inner);
+    border: 2px solid var(--border);
+    border-radius: 9px;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    outline: none;
+    transition: all 0.18s var(--spring);
+  }
+  .bp-textarea { resize: vertical; min-height: 54px; line-height: 1.45; }
+  .bp-input::placeholder, .bp-textarea::placeholder { color: var(--text-muted); }
+  .bp-input:focus, .bp-textarea:focus {
+    background: var(--card);
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-ring), 2px 2px 0 var(--border);
+  }
+
+  /* ── PROJECT CARDS ── */
+  .project-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+  .project-card {
+    width: 100%;
+    text-align: left;
+    padding: 10px 11px;
+    background: var(--card-inner);
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    box-shadow: var(--shadow-sm);
+    cursor: pointer;
+    font-family: inherit;
+    color: var(--text);
+    transition: all 0.18s var(--spring);
+  }
+  .project-card:hover {
+    transform: translateY(-1.5px);
+    background: var(--card);
+    box-shadow: var(--shadow-soft);
+  }
+  .project-card.active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent), 3px 3px 0 var(--accent);
+  }
+  .project-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 5px;
+  }
+  .project-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    font-weight: 800;
+    color: var(--text);
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .status-dot.bad { background: var(--red); }
+  .status-dot.warn { background: var(--amber); }
+  .status-dot.ok { background: var(--green); }
+  .status-dot.loading { background: var(--accent); animation: pulse 1.1s infinite; }
+
+  .project-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--text-dim);
+    flex-wrap: wrap;
+  }
+  .project-path {
+    font-size: 10.5px;
+    color: var(--text-muted);
+    margin-top: 3px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .branch-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 1.5px 6px;
+    background: var(--card);
+    border: 1.5px solid var(--border-subtle);
+    border-radius: 5px;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  /* ── BADGES ── */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 7px;
+    border-radius: 6px;
+    border: 1.5px solid var(--border);
+    font-size: 9.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .badge.bad { background: var(--red-soft); color: var(--red-text); border-color: var(--red); }
+  .badge.warn { background: var(--amber-soft); color: var(--amber-text); border-color: var(--amber); }
+  .badge.ok { background: var(--green-soft); color: var(--green-badge); border-color: var(--green); }
+  .badge.loading { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+
+  .sidebar-footer {
+    padding-top: 10px;
+    border-top: 2px dashed var(--border-subtle);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  /* ── BANNERS & HERO ── */
+  .banner {
+    padding: 9px 12px;
+    border-radius: 10px;
+    border: 2px solid var(--border);
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  .banner.err { background: var(--red-soft); border-color: var(--red); color: var(--red-text); }
+  .banner.warn { background: var(--amber-soft); border-color: var(--amber); color: var(--amber-text); }
+
+  .repo-hero {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 11px 13px;
+    background: var(--card-inner);
+    border: 2px solid var(--border);
+    border-radius: 11px;
+  }
+  .repo-hero-main { display: flex; flex-direction: column; gap: 5px; min-width: 0; flex: 1; }
+  .repo-hero-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .repo-title { font-size: 17px; font-weight: 800; color: var(--text); }
+  .repo-meta-line { font-size: 11.5px; color: var(--text-dim); word-break: break-all; line-height: 1.45; }
+  .repo-summary { font-size: 11.5px; font-weight: 700; color: var(--text); }
+
+  /* ── FINDINGS ── */
+  .findings-box { display: flex; flex-direction: column; gap: 8px; }
+  .finding-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 9px 12px;
+    background: var(--red-soft);
+    border: 2px solid var(--red);
+    border-left: 5px solid var(--red);
+    border-radius: 10px;
+    box-shadow: 2.5px 2.5px 0 var(--finding-shadow);
+  }
+  .finding-card.warn-card {
+    background: var(--amber-soft);
+    border-color: var(--amber);
+    border-left: 5px solid var(--amber);
+    box-shadow: var(--shadow-sm);
+  }
+  .finding-info { min-width: 200px; flex: 1; }
+  .finding-path { font-size: 12px; font-weight: 800; color: var(--text); word-break: break-all; }
+  .finding-reason { font-size: 11px; color: var(--red-text); margin-top: 2px; line-height: 1.4; }
+  .finding-card.warn-card .finding-reason { color: var(--amber-text); }
+  .finding-acts { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  /* ── SUB-BOXES (FILES, DIFF, LOG) ── */
+  .bp-box {
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--card);
+    flex-shrink: 0;
+  }
+  .bp-box-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 11px;
+    background: var(--card-inner);
+    border-bottom: 2px solid var(--border);
+    font-size: 10.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.55px;
+    color: var(--text-dim);
+  }
+  .file-list { max-height: 210px; overflow-y: auto; }
+  .file-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 7px 11px;
+    border: none;
+    border-bottom: 1px solid var(--border-subtle);
+    background: transparent;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12px;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.12s ease;
+  }
+  .file-row:last-child { border-bottom: none; }
+  .file-row:hover { background: var(--card-inner); }
+  .file-row.selected { background: var(--accent-soft); }
+  .file-st {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 58px;
+    padding: 2px 6px;
+    border-radius: 5px;
+    border: 1.5px solid var(--border-subtle);
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    flex-shrink: 0;
+    background: var(--card-inner);
+    color: var(--text-dim);
+  }
+  .file-st.new { background: var(--green-soft); color: var(--green-badge); border-color: var(--green); }
+  .file-st.mod { background: var(--amber-soft); color: var(--amber-text); border-color: var(--amber); }
+  .file-st.del, .file-st.bad { background: var(--red-soft); color: var(--red-text); border-color: var(--red); }
+  .file-path { flex: 1; word-break: break-all; font-weight: 600; }
+  .file-path.bad { color: var(--red-text); }
+
+  /* ── DIFF VIEWER ── */
+  .diff-body {
+    max-height: 200px;
+    overflow: auto;
+    background: var(--card-inner);
+    font-size: 11.5px;
+    line-height: 1.5;
+    padding: 4px 0;
+  }
+  .diff-line {
+    padding: 1px 11px;
+    white-space: pre;
+    font-family: inherit;
+    color: var(--text-dim);
+  }
+  .diff-line.add { background: var(--diff-add-bg); color: var(--diff-add-text); font-weight: 600; }
+  .diff-line.del { background: var(--diff-del-bg); color: var(--diff-del-text); font-weight: 600; }
+  .diff-line.hunk { background: var(--diff-hunk-bg); color: var(--diff-hunk-text); font-weight: 700; }
+
+  /* ── PROGRESS ── */
+  #progress {
+    display: none;
+    padding: 9px 12px;
+    background: var(--accent-soft);
+    border: 2px solid var(--accent);
+    border-radius: 10px;
+  }
+  .prog-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 7px; font-size: 11.5px; font-weight: 800; color: var(--text); }
+  .prog-bar { height: 7px; background: var(--card); border: 1.5px solid var(--border); border-radius: 99px; overflow: hidden; }
+  .prog-bar i {
+    display: block; height: 100%; width: 38%;
+    background: var(--accent);
+    border-radius: 99px;
+    animation: slide 1.15s ease-in-out infinite;
+  }
+  @keyframes slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
+
+  /* ── ACTIONS & LOG ── */
+  .action-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  #log {
+    min-height: 46px;
+    max-height: 160px;
+    overflow-y: auto;
+    padding: 9px 11px;
+    background: var(--card-inner);
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: var(--text-dim);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  /* ── SKELETON SHIMMER ── */
+  .skeleton {
+    border-radius: 8px;
+    background: linear-gradient(90deg, var(--card-inner) 25%, var(--skeleton-hi) 50%, var(--card-inner) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.2s infinite;
+    border: 1.5px solid var(--border-subtle);
+  }
+  @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+  .empty {
+    color: var(--text-dim);
+    text-align: center;
+    padding: 36px 14px;
+    font-size: 12.5px;
+    line-height: 1.6;
+  }
+
+  /* ── DIALOG MODAL ── */
+  dialog {
+    margin: auto;
+    background: var(--card);
+    color: var(--text);
+    border: 2.5px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--shadow-soft);
+    max-width: 540px;
+    width: 92vw;
+    padding: 0;
+    overflow: hidden;
+  }
+  dialog::backdrop { background: var(--backdrop); backdrop-filter: blur(2px); }
+  .dlg-head {
+    padding: 11px 15px;
+    background: var(--card-inner);
+    border-bottom: 2.5px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+  }
+  .dlg-body {
+    padding: 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    font-size: 12.5px;
+    line-height: 1.55;
+    max-height: 75vh;
+    overflow-y: auto;
+  }
+  .dlg-foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 6px;
+  }
+  .device-code {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: 3px;
+    text-align: center;
+    padding: 14px;
+    background: var(--card-inner);
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    color: var(--accent);
+  }
+  .check-row { display: flex; align-items: center; gap: 8px; font-weight: 700; cursor: pointer; }
+  .check-row input { width: 16px; height: 16px; accent-color: var(--accent); }
+  .list-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 10px;
+    background: var(--card-inner);
+    border: 1.5px solid var(--border-subtle);
+    border-radius: 8px;
+  }
+
+  @media (max-width: 860px) {
+    .main-grid { grid-template-columns: 245px minmax(0, 1fr); }
+  }
 </style>
 </head>
 <body>
-<div id="app">
-  <aside>
-    <div><h1>Git 1 Click</h1><div class="sub">Lưu và đẩy code lên GitHub trong một click</div></div>
-    <div id="tools"></div>
-    <div class="account">
-      <div class="who" id="who">GitHub: chưa đăng nhập</div>
-      <div class="row" id="account-btns"></div>
+<div class="app-shell">
+  <!-- HEADER -->
+  <header class="header">
+    <div class="brand-cluster">
+      <div class="mac-dots" aria-hidden="true">
+        <span class="mac-dot close"></span>
+        <span class="mac-dot min"></span>
+        <span class="mac-dot max"></span>
+      </div>
+      <div class="logo-wrap">
+        <div class="logo">
+          <span class="logo-mark" aria-hidden="true">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M6 9v6a3 3 0 0 0 3 3h6"/></svg>
+          </span>
+          <span>GIT 1 CLICK</span>
+        </div>
+        <span class="logo-sub" id="logoSub">macOS Blueprint Light</span>
+      </div>
     </div>
-    <input id="search" type="search" placeholder="Tìm project…">
-    <div id="cards"></div>
-    <button id="add">Thêm project</button>
-    <button id="clone-open">Tải repo từ GitHub</button>
-  </aside>
-  <main id="detail"><div class="empty">Đang đọc project…</div></main>
+
+    <div class="header-actions">
+      <div class="theme-switch" role="group" aria-label="Chế độ giao diện">
+        <button class="theme-opt active" id="btnThemeLight" type="button" aria-pressed="true">☀ Sáng</button>
+        <button class="theme-opt" id="btnThemeDark" type="button" aria-pressed="false">☾ Tối</button>
+      </div>
+      <button class="status-pill" id="btnAccount" type="button" title="Quản lý tài khoản GitHub">
+        <span class="live-dot loading" id="accountDot"></span>
+        <span id="who">Đang kiểm tra GitHub…</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN 2-COL GRID -->
+  <div class="main-grid">
+    <!-- LEFT PANEL: PROJECTS -->
+    <section class="panel">
+      <div class="panel-header">
+        <div class="panel-title-wrap">
+          <div class="mac-dots" aria-hidden="true">
+            <span class="mac-dot close"></span>
+            <span class="mac-dot min"></span>
+            <span class="mac-dot max"></span>
+          </div>
+          <span><span class="slash">//</span> DỰ ÁN (<span id="projectCount">0</span>)</span>
+        </div>
+        <button class="btn btn-sm" id="btnRefreshAll" type="button" title="Làm mới tất cả dự án">↺</button>
+      </div>
+
+      <div class="panel-body">
+        <div id="tools"></div>
+        <div>
+          <div class="field-label">Tìm kiếm dự án</div>
+          <input class="bp-input" id="search" type="search" placeholder="Nhập tên repo hoặc đường dẫn…" />
+        </div>
+        <div class="project-list" id="cards"></div>
+        <div class="sidebar-footer">
+          <button class="btn btn-sm" id="add" type="button">+ Thêm thẻ</button>
+          <button class="btn btn-sm btn-ghost" id="clone-open" type="button">↓ Tải GitHub</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT PANEL: DETAIL -->
+    <section class="panel">
+      <div class="panel-header">
+        <div class="panel-title-wrap">
+          <div class="mac-dots" aria-hidden="true">
+            <span class="mac-dot close"></span>
+            <span class="mac-dot min"></span>
+            <span class="mac-dot max"></span>
+          </div>
+          <span><span class="slash">//</span> CHI TIẾT &amp; THAY ĐỔI</span>
+        </div>
+        <div class="header-actions" id="detailHeaderActions"></div>
+      </div>
+
+      <div class="panel-body" id="detail">
+        <div class="skeleton" style="height:68px"></div>
+        <div class="skeleton" style="height:140px"></div>
+        <div class="skeleton" style="height:90px"></div>
+      </div>
+    </section>
+  </div>
 </div>
 
-<dialog id="dlg"><div id="dlg-body"></div></dialog>
+<dialog id="dlg">
+  <div class="dlg-head">
+    <span id="dlg-title">THÔNG BÁO</span>
+    <button class="btn btn-sm btn-ghost" id="dlg-x" type="button" aria-label="Đóng">✕</button>
+  </div>
+  <div class="dlg-body" id="dlg-body"></div>
+</dialog>
 
 <script>
 const { invoke } = window.__TAURI__.core;
@@ -93,329 +911,717 @@ const dialogPlugin = window.__TAURI__.dialog;
 const opener = window.__TAURI__.opener;
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
-let projects = [], selected = null, accounts = [], activeAccount = null;
-let busy = false, drafts = {}, lastFocusRefresh = 0;
+let projectOrder = [];
+let projectMap = new Map();
+let loadingPaths = new Set();
+let selected = null;
+let accounts = [];
+let activeAccount = null;
+let accountsLoaded = false;
+let busy = false;
+let drafts = {};
+let logBuffer = "";
+let activeDiffFile = null;
+let activeDiffText = "";
+let activeDiffLoading = false;
+let lastFocusRefresh = 0;
 
-function log(msg){ const el=$("#log"); if(el){ el.textContent += (el.textContent?"\n":"")+msg; el.scrollTop=el.scrollHeight; } }
-listen("progress", e => { log(e.payload); const c = String(e.payload).match(/\b[A-Z0-9]{4}-[A-Z0-9]{4}\b/); if(c && $("#login-code")) $("#login-code").textContent = c[0]; });
-
-function badgeOf(p){ return p.findings.some(f=>f.severity==="block") ? "Cần xử lý" : p.badge; }
-function badgeClass(b){ return b==="Cần xử lý"?"bad":(b==="Đã đồng bộ"?"ok":"warn"); }
-function baseName(p){ return p.replace(/\/+$/,"").split(/[\\/]/).pop() || p; }
-function current(){ return projects.find(p => p.status.path === selected) || null; }
-
-function renderCards(){
-  const q = $("#search").value.trim().toLowerCase();
-  $("#cards").innerHTML = projects
-    .filter(p => !q || p.status.path.toLowerCase().includes(q))
-    .map(p => `<div class="card ${p.status.path===selected?"sel":""}" data-path="${esc(p.status.path)}">
-      <div class="name"><span>${esc(baseName(p.status.path))}</span><span class="badge ${badgeClass(badgeOf(p))}">${esc(badgeOf(p))}</span></div>
-      <div class="meta">${esc(p.status.branch || "—")} · ${esc(p.status.path)}</div></div>`).join("")
-    || `<div class="empty">Chưa có project nào.<br>Bấm “Thêm project” để bắt đầu.</div>`;
-  document.querySelectorAll(".card").forEach(c => c.onclick = () => { selected = c.dataset.path; render(); });
+/* ── THEME SWITCH (LIGHT / DARK) ── */
+function applyTheme(mode) {
+  const isDark = mode === "dark";
+  document.documentElement.classList.toggle("dark", isDark);
+  const btnL = $("#btnThemeLight");
+  const btnD = $("#btnThemeDark");
+  const sub = $("#logoSub");
+  if (btnL && btnD) {
+    btnL.classList.toggle("active", !isDark);
+    btnL.setAttribute("aria-pressed", String(!isDark));
+    btnD.classList.toggle("active", isDark);
+    btnD.setAttribute("aria-pressed", String(isDark));
+  }
+  if (sub) sub.textContent = isDark ? "macOS Blueprint Dark" : "macOS Blueprint Light";
+  try { localStorage.setItem("git1click-bp-theme", isDark ? "dark" : "light"); } catch (_) {}
 }
 
-function renderAccount(){
-  $("#who").textContent = activeAccount ? `GitHub: ${activeAccount}` : "GitHub: chưa đăng nhập";
-  const others = accounts.filter(a => a !== activeAccount);
-  $("#account-btns").innerHTML =
-    `<button id="login" ${busy?"disabled":""}>${activeAccount?"Thêm tài khoản":"Đăng nhập GitHub"}</button>` +
-    others.map(a => `<button class="switch" data-a="${esc(a)}" ${busy?"disabled":""}>Đổi sang ${esc(a)}</button>`).join("") +
-    (activeAccount ? `<button id="logout" ${busy?"disabled":""}>Đăng xuất</button>` : "");
-  $("#login").onclick = doLogin;
-  document.querySelectorAll(".switch").forEach(b => b.onclick = () => accountAction("switch", b.dataset.a));
-  const lo = $("#logout"); if(lo) lo.onclick = () => confirmDlg("Đăng xuất?", `Đăng xuất tài khoản ${activeAccount} khỏi máy này?`, () => accountAction("logout", activeAccount));
+$("#btnThemeLight").addEventListener("click", () => applyTheme("light"));
+$("#btnThemeDark").addEventListener("click", () => applyTheme("dark"));
+(function initTheme() {
+  let saved = "light";
+  try {
+    const v = localStorage.getItem("git1click-bp-theme");
+    if (v === "dark" || v === "light") saved = v;
+  } catch (_) {}
+  applyTheme(saved);
+})();
+
+/* ── LOG & EVENTS ── */
+function log(msg) {
+  if (!msg) return;
+  logBuffer += (logBuffer ? "\n" : "") + msg;
+  const el = $("#log");
+  if (el) {
+    el.textContent = logBuffer;
+    el.scrollTop = el.scrollHeight;
+  }
 }
 
-const ST = {untracked:"Mới",new:"Mới",modified:"Sửa",deleted:"Xóa",renamed:"Đổi tên",unmerged:"Conflict"};
+listen("progress", (e) => {
+  log(e.payload);
+  const c = String(e.payload).match(/\b[A-Z0-9]{4}-[A-Z0-9]{4}\b/);
+  if (c && $("#login-code")) $("#login-code").textContent = c[0];
+});
 
-function renderDetail(){
-  const p = current(), el = $("#detail");
-  if(!p){ el.innerHTML = `<div class="empty">Chọn một project bên trái, hoặc thêm project mới.</div>`; return; }
-  const st = p.status;
-  const blocked = p.findings.filter(f => f.severity === "block");
-  const warns = p.findings.filter(f => f.severity !== "block");
-  const ordered = [...blocked, ...warns];
-  const blockedPaths = new Set(blocked.map(f => f.path));
-  const counts = {};
-  st.changed.forEach(c => counts[c.status] = (counts[c.status]||0)+1);
-  const summary = st.is_git
-    ? `${st.changed.length} file thay đổi (${Object.entries(counts).map(([k,v])=>`${v} ${(ST[k]||k).toLowerCase()}`).join(", ") || "không có"}) · ${st.unpushed_commits} commit chưa đẩy${st.behind?` · GitHub có ${st.behind} commit mới`:""}`
-    : "Thư mục này chưa có Git.";
-  const origin = st.origin_url ? esc(st.origin_url.replace(/\/\/[^@/]+@/,"//[đã che]@")) : "chưa có origin";
-  const sshWarn = st.origin_url && /^(git@|ssh:\/\/)/.test(st.origin_url)
-    ? `<div class="banner warn">Repo này dùng SSH. App đăng nhập GitHub bằng HTTPS, đẩy/kéo qua SSH cần SSH key trên máy.</div>` : "";
-  const issues = st.issues.map(i => `<div class="banner err"><b>${esc(i.message)}</b>${i.guidance?`<div>${esc(i.guidance)}</div>`:""}</div>`).join("");
-  const findingsHtml = ordered.length ? `<div class="panel"><b>${blocked.length?"Bị chặn an toàn":"Cảnh báo"}</b>` +
-    ordered.slice(0,200).map((f,i) => `<div class="finding">
-      <span class="tag ${f.severity==="block"?"block":"warn"}">${f.severity==="block"?"Bị chặn":"Cảnh báo"}</span>
-      <div class="grow"><div class="path">${esc(f.path)}${f.line_no?` (dòng ${f.line_no})`:""}</div>
-      <div class="reason">${esc(f.reason)}${f.guidance?` — ${esc(f.guidance)}`:""}</div></div>
-      <div class="row">
-      ${f.can_gitignore?`<button data-act="ignore" data-i="${i}" ${busy?"disabled":""}>Thêm vào .gitignore</button>`:""}
-      ${f.tracked?`<button data-act="untrack" data-i="${i}" ${busy?"disabled":""}>Gỡ khỏi Git, giữ trên máy</button>`:""}
-      ${f.pattern_id?`<button data-act="allow" data-i="${i}" ${busy?"disabled":""}>Bỏ qua dòng này</button>`:""}
-      </div></div>`).join("") +
-    (ordered.length>200?`<div class="reason">và ${ordered.length-200} cảnh báo khác</div>`:"") + `</div>` : "";
-  const files = st.changed.slice(0,200).map(c =>
-    `<div><span class="st ${blockedPaths.has(c.path)?"bad":""}">${esc(ST[c.status]||c.status)}</span><span class="${blockedPaths.has(c.path)?"st bad":""}">${esc(c.path)}</span></div>`).join("");
-  const draft = drafts[st.path] ?? p.default_message;
-  const locked = st.issues.length > 0;
-  const mainBtn = !st.is_git
-    ? `<button class="primary" id="init" ${busy||locked?"disabled":""}>Đưa project này lên GitHub</button>`
-    : (!st.origin_url
-      ? `<button class="primary" id="attach" ${busy||locked?"disabled":""}>Gắn GitHub &amp; Đẩy lên</button>`
-      : `<button class="primary" id="push" ${busy||locked||blocked.length?"disabled":""}>${blocked.length?"Bị chặn an toàn, xử lý trước khi đẩy":`Lưu &amp; Đẩy lên GitHub${st.changed.length?` (${st.changed.length} file)`:""}`}</button>`);
-  el.innerHTML = `
-    ${issues}${sshWarn}
-    <div class="title-row"><h2>${esc(baseName(st.path))}</h2><span class="badge ${badgeClass(badgeOf(p))}">${esc(badgeOf(p))}</span></div>
-    <div class="meta">Branch ${esc(st.branch||"—")} · origin: ${origin} · ${esc(st.path)}<br>${esc(summary)}</div>
-    ${findingsHtml}
-    ${st.changed.length?`<div class="panel"><div class="files">${files}</div>${st.changed.length>200?`<div class="reason">Hiện 200 dòng đầu, còn ${st.changed.length-200} file khác.</div>`:""}</div>`:""}
-    ${st.is_git?`<label>Nội dung commit</label><textarea id="msg" rows="2">${esc(draft)}</textarea>`:""}
-    <div id="progress"><div class="row"><b>Đang chạy…</b><button id="cancel">Hủy</button></div><div class="bar"><i></i></div></div>
-    <div class="row" style="margin:14px 0">${mainBtn}
-      ${st.is_git?`<button id="pull" ${busy||locked?"disabled":""}>Kéo bản mới về</button>
-      <button id="merge" ${busy||locked?"disabled":""}>Gộp thử</button>
-      <button id="history" ${busy?"disabled":""}>Lịch sử</button>`:""}
-      ${p.github_url?`<button id="open-gh">Mở GitHub</button>`:""}
-      <button id="refresh" ${busy?"disabled":""}>Làm mới</button>
-      ${st.is_git?`<button id="unlock" ${busy?"disabled":""}>Gỡ index.lock</button>`:""}
-      <button id="remove" class="danger" ${busy?"disabled":""}>Gỡ thẻ</button>
-    </div>
-    <div id="log"></div>`;
-  const msg = $("#msg");
-  if(msg) msg.oninput = () => drafts[st.path] = msg.value;
-  const on = (id, fn) => { const n = $(id); if(n) n.onclick = fn; };
-  on("#push", () => runOp("save_push", {path:st.path, message:$("#msg").value, fingerprint:st.fingerprint, confirm_large:false}, p));
-  on("#pull", () => runOp("pull", {path:st.path}, p));
-  on("#merge", () => confirmDlg("Gộp thử?", "App sẽ gộp commit trên GitHub vào bản của bạn. Không conflict thì đẩy thẳng lên nhánh chính. Có conflict thì app hủy gộp, giữ nguyên bản của bạn, đẩy lên nhánh mới và mở trang so sánh.", () => runOp("merge_trial", {path:st.path}, p)));
-  on("#init", () => createDlg(p, false));
-  on("#attach", () => createDlg(p, true));
-  on("#history", async () => {
-    const rows = await invoke("history", {path: st.path});
-    showDlg(`<h3>Lịch sử commit</h3>` + (rows.length ? rows.map(r=>`<div class="finding"><b>${esc(r[0])}</b><span class="reason">${esc(r[1])}</span><span>${esc(r[2])}</span></div>`).join("") : "<p>Chưa có commit nào.</p>") + `<div class="row"><button onclick="document.querySelector('#dlg').close()">Đóng</button></div>`);
-  });
-  on("#open-gh", () => opener.openUrl(p.github_url));
-  on("#refresh", () => refreshOne(st.path));
-  on("#unlock", () => confirmDlg("Gỡ index.lock?", "Chỉ gỡ khi không còn tiến trình Git nào đang chạy trong repo này. App sẽ kiểm tra lại trước khi gỡ.", () => runOp("remove_lock", {path:st.path}, p)));
-  on("#remove", () => confirmDlg("Gỡ thẻ project?", "Chỉ gỡ thẻ khỏi app, thư mục trên máy giữ nguyên.", async () => {
-    await invoke("remove_project", {path: st.path});
-    projects = projects.filter(x => x.status.path !== st.path);
-    selected = projects[0]?.status.path ?? null; render();
-  }));
-  document.querySelectorAll("[data-act]").forEach(btn => btn.onclick = () => {
-    const f = ordered[Number(btn.dataset.i)];
-    if(btn.dataset.act === "ignore") confirmDlg("Thêm vào .gitignore?", `Thêm dòng cho ${f.path} vào .gitignore để app không đẩy file này nữa.`, () => runOp("gitignore_add", {path:st.path, file:f.path}, p));
-    if(btn.dataset.act === "untrack") confirmDlg("Gỡ khỏi Git?", `Gỡ ${f.path} khỏi Git nhưng giữ file trên máy. Nếu file đã từng lên GitHub, nó vẫn còn trong lịch sử — hãy đổi/thu hồi key trong đó.`, () => runOp("untrack", {path:st.path, file:f.path}, p));
-    if(btn.dataset.act === "allow") confirmDlg("Bỏ qua dòng này?", `Chỉ bỏ qua đúng chỗ khớp mẫu ở ${f.path}${f.line_no?` dòng ${f.line_no}`:""}. Chỗ khác vẫn bị chặn.`, async () => {
-      try { await invoke("allow_finding", {path: st.path, finding: f}); await refreshOne(st.path); }
-      catch(e){ log(String(e)); }
+function badgeOf(p) { return p.findings.some(f => f.severity === "block") ? "Cần xử lý" : p.badge; }
+function badgeClass(b) { return b === "Cần xử lý" ? "bad" : (b === "Đã đồng bộ" ? "ok" : "warn"); }
+function baseName(p) { return String(p || "").replace(/\/+$/, "").split(/[\\/]/).pop() || p; }
+function current() { return selected ? (projectMap.get(selected) || null) : null; }
+
+const ST = {
+  untracked: { label: "Mới", cls: "new" },
+  new: { label: "Mới", cls: "new" },
+  modified: { label: "Sửa", cls: "mod" },
+  deleted: { label: "Xóa", cls: "del" },
+  renamed: { label: "Đổi tên", cls: "mod" },
+  unmerged: { label: "Conflict", cls: "bad" }
+};
+
+/* ── RENDER ACCOUNT PILL ── */
+function renderAccount() {
+  const dot = $("#accountDot");
+  const who = $("#who");
+  if (!accountsLoaded) {
+    dot.className = "live-dot loading";
+    who.textContent = "Đang kiểm tra GitHub…";
+  } else if (activeAccount) {
+    dot.className = "live-dot";
+    who.textContent = `@${activeAccount}`;
+  } else {
+    dot.className = "live-dot off";
+    who.textContent = "GitHub: chưa đăng nhập";
+  }
+}
+
+/* ── RENDER SIDEBAR CARDS ── */
+function renderCards() {
+  const q = norm($("#search").value.trim());
+  $("#projectCount").textContent = String(projectOrder.length);
+  const filtered = projectOrder.filter(path => !q || norm(baseName(path)).includes(q) || norm(path).includes(q));
+  if (!filtered.length) {
+    $("#cards").innerHTML = projectOrder.length
+      ? `<div class="empty">Không tìm thấy dự án phù hợp.</div>`
+      : `<div class="empty">Chưa có project nào.<br>Bấm <b>+ Thêm thẻ</b> để bắt đầu.</div>`;
+    return;
+  }
+  $("#cards").innerHTML = filtered.map(path => {
+    const p = projectMap.get(path);
+    const isSel = path === selected;
+    const isLoad = loadingPaths.has(path) && !p;
+    if (!p) {
+      return `<button class="project-card ${isSel ? "active" : ""}" data-path="${esc(path)}" type="button">
+        <div class="project-top">
+          <span class="project-name"><span class="status-dot loading"></span>${esc(baseName(path))}</span>
+          <span class="badge loading">${isLoad ? "Đang đọc…" : "Chờ"}</span>
+        </div>
+        <div class="project-path">${esc(path)}</div>
+      </button>`;
+    }
+    const b = badgeOf(p);
+    const bc = badgeClass(b);
+    const st = p.status;
+    const extra = st.is_git
+      ? `${st.changed.length ? `${st.changed.length} file` : "Sạch"}${st.unpushed_commits ? ` · ↑${st.unpushed_commits}` : ""}`
+      : "Chưa có Git";
+    return `<button class="project-card ${isSel ? "active" : ""}" data-path="${esc(path)}" type="button">
+      <div class="project-top">
+        <span class="project-name"><span class="status-dot ${bc}"></span>${esc(baseName(path))}</span>
+        <span class="badge ${bc}">${esc(b)}</span>
+      </div>
+      <div class="project-meta">
+        <span class="branch-chip">${esc(st.branch || "—")}</span>
+        <span>${esc(extra)}</span>
+      </div>
+      <div class="project-path">${esc(path)}</div>
+    </button>`;
+  }).join("");
+
+  document.querySelectorAll(".project-card").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const next = btn.dataset.path;
+      if (selected !== next) {
+        selected = next;
+        activeDiffFile = null;
+        activeDiffText = "";
+        render();
+        if (!projectMap.has(next)) refreshOne(next);
+      }
     });
   });
 }
 
-function render(){ renderCards(); renderAccount(); renderDetail(); }
-
-async function refreshOne(path){
-  try {
-    const v = await invoke("refresh_project", {path});
-    const i = projects.findIndex(p => p.status.path === path);
-    if(i >= 0) projects[i] = v; else projects.push(v);
-    render();
-  } catch(e){ log(String(e)); }
+/* ── RENDER DIFF LINES ── */
+function renderDiffHtml(text) {
+  return String(text || "").split("\n").map(line => {
+    let cls = "diff-line";
+    if (line.startsWith("+") && !line.startsWith("+++")) cls += " add";
+    else if (line.startsWith("-") && !line.startsWith("---")) cls += " del";
+    else if (line.startsWith("@@") || line.startsWith("diff --git") || line.startsWith("+++") || line.startsWith("---")) cls += " hunk";
+    return `<div class="${cls}">${esc(line || " ")}</div>`;
+  }).join("");
 }
 
-async function runOp(cmd, args, p, retry){
-  if(busy) return;
-  busy = true; render();
-  const prog = $("#progress"); if(prog) prog.style.display = "block";
-  const cancelBtn = $("#cancel"); if(cancelBtn) cancelBtn.onclick = () => invoke("cancel_op");
+/* ── RENDER DETAIL PANE ── */
+function renderDetail() {
+  const el = $("#detail");
+  const headActs = $("#detailHeaderActions");
+
+  if (!selected) {
+    headActs.innerHTML = "";
+    el.innerHTML = `<div class="empty">Chọn một project bên trái, hoặc bấm <b>+ Thêm thẻ</b> để bắt đầu.</div>`;
+    return;
+  }
+
+  const p = current();
+  if (!p) {
+    headActs.innerHTML = "";
+    el.innerHTML = `
+      <div class="repo-hero">
+        <div class="repo-hero-main">
+          <div class="repo-hero-top">
+            <span class="repo-title">${esc(baseName(selected))}</span>
+            <span class="badge loading">Đang đọc trạng thái…</span>
+          </div>
+          <div class="repo-meta-line">${esc(selected)}</div>
+        </div>
+      </div>
+      <div class="skeleton" style="height:120px"></div>
+      <div class="skeleton" style="height:96px"></div>
+      <div class="skeleton" style="height:64px"></div>`;
+    return;
+  }
+
+  const st = p.status;
+  const b = badgeOf(p);
+  const bc = badgeClass(b);
+  const blocked = p.findings.filter(f => f.severity === "block");
+  const warns = p.findings.filter(f => f.severity !== "block");
+  const ordered = [...blocked, ...warns];
+  const blockedPaths = new Set(blocked.map(f => f.path));
+
+  headActs.innerHTML =
+    (p.github_url ? `<button class="btn btn-sm btn-ghost" id="open-gh" type="button">GitHub ↗</button>` : "") +
+    `<button class="btn btn-sm" id="refresh" type="button" ${busy ? "disabled" : ""}>Làm mới ↺</button>`;
+
+  const counts = {};
+  st.changed.forEach(c => { counts[c.status] = (counts[c.status] || 0) + 1; });
+  const countDetail = Object.entries(counts)
+    .map(([k, v]) => `${v} ${(ST[k]?.label || k).toLowerCase()}`)
+    .join(", ");
+  const summary = st.is_git
+    ? `${st.changed.length} file thay đổi${countDetail ? ` (${countDetail})` : ""} · ${st.unpushed_commits} commit chưa đẩy${st.behind ? ` · GitHub có ${st.behind} commit mới` : ""}`
+    : "Thư mục này chưa có Git.";
+  const origin = st.origin_url ? esc(st.origin_url.replace(/\/\/[^@/]+@/, "//[đã che]@")) : "chưa có origin";
+
+  const sshWarn = st.origin_url && /^(git@|ssh:\/\/)/.test(st.origin_url)
+    ? `<div class="banner warn">Repo này dùng SSH. App đăng nhập GitHub bằng HTTPS, đẩy/kéo qua SSH cần SSH key trên máy.</div>`
+    : "";
+  const issuesHtml = st.issues
+    .map(i => `<div class="banner err"><b>${esc(i.message)}</b>${i.guidance ? `<div>${esc(i.guidance)}</div>` : ""}</div>`)
+    .join("");
+
+  const findingsHtml = ordered.length ? `<div class="findings-box">${
+    ordered.slice(0, 200).map((f, i) => `
+      <div class="finding-card ${f.severity === "block" ? "" : "warn-card"}">
+        <div class="finding-info">
+          <div class="finding-path">${f.severity === "block" ? "▲" : "!"} ${esc(f.path)}${f.line_no ? ` (dòng ${f.line_no})` : ""}</div>
+          <div class="finding-reason">${esc(f.reason)}${f.guidance ? ` — ${esc(f.guidance)}` : ""}</div>
+        </div>
+        <div class="finding-acts">
+          ${f.can_gitignore ? `<button class="btn btn-sm" data-act="ignore" data-i="${i}" type="button" ${busy ? "disabled" : ""}>Thêm vào .gitignore</button>` : ""}
+          ${f.tracked ? `<button class="btn btn-sm" data-act="untrack" data-i="${i}" type="button" ${busy ? "disabled" : ""}>Gỡ khỏi Git</button>` : ""}
+          ${f.pattern_id ? `<button class="btn btn-sm btn-ghost" data-act="allow" data-i="${i}" type="button" ${busy ? "disabled" : ""}>Bỏ qua dòng này</button>` : ""}
+        </div>
+      </div>`).join("")
+  }${ordered.length > 200 ? `<div class="repo-meta-line">…và ${ordered.length - 200} cảnh báo khác</div>` : ""}</div>` : "";
+
+  const filesHtml = st.changed.length ? `
+    <div class="bp-box">
+      <div class="bp-box-head">
+        <span>Danh sách file thay đổi (${st.changed.length})</span>
+        <span>Bấm file để xem Diff</span>
+      </div>
+      <div class="file-list">
+        ${st.changed.slice(0, 200).map(c => {
+          const info = ST[c.status] || { label: c.status, cls: "mod" };
+          const isBad = blockedPaths.has(c.path);
+          const isPick = activeDiffFile === c.path;
+          return `<button class="file-row ${isPick ? "selected" : ""}" data-file="${esc(c.path)}" type="button">
+            <span class="file-st ${isBad ? "bad" : info.cls}">${esc(info.label)}</span>
+            <span class="file-path ${isBad ? "bad" : ""}">${esc(c.path)}</span>
+          </button>`;
+        }).join("")}
+      </div>
+      ${st.changed.length > 200 ? `<div class="bp-box-head"><span>Hiện 200 dòng đầu, còn ${st.changed.length - 200} file khác.</span></div>` : ""}
+    </div>` : "";
+
+  const diffHtml = activeDiffFile ? `
+    <div class="bp-box">
+      <div class="bp-box-head">
+        <span>${esc(activeDiffFile)}</span>
+        <button class="btn btn-sm btn-ghost" id="btnCloseDiff" type="button">Ẩn Diff</button>
+      </div>
+      <div class="diff-body">${activeDiffLoading ? `<div class="diff-line">Đang đọc diff…</div>` : renderDiffHtml(activeDiffText)}</div>
+    </div>` : "";
+
+  const draft = drafts[st.path] ?? p.default_message;
+  const locked = st.issues.length > 0;
+  const mainBtn = !st.is_git
+    ? `<button class="btn btn-primary" id="init" type="button" ${busy || locked ? "disabled" : ""}>▲ Đưa project này lên GitHub</button>`
+    : (!st.origin_url
+      ? `<button class="btn btn-primary" id="attach" type="button" ${busy || locked ? "disabled" : ""}>▲ Gắn GitHub &amp; Đẩy lên</button>`
+      : `<button class="btn btn-primary" id="push" type="button" ${busy || locked || blocked.length ? "disabled" : ""}>${blocked.length ? "Bị chặn an toàn — xử lý trước khi đẩy" : `▲ Lưu &amp; Đẩy lên GitHub${st.changed.length ? ` (${st.changed.length} file)` : ""}`}</button>`);
+
+  el.innerHTML = `
+    ${issuesHtml}${sshWarn}
+    <div class="repo-hero">
+      <div class="repo-hero-main">
+        <div class="repo-hero-top">
+          <span class="repo-title">${esc(baseName(st.path))}</span>
+          <span class="badge ${bc}">${esc(b)}</span>
+          <span class="branch-chip">${esc(st.branch || "—")}</span>
+        </div>
+        <div class="repo-meta-line">origin: ${origin} · ${esc(st.path)}</div>
+        <div class="repo-summary">${esc(summary)}</div>
+      </div>
+    </div>
+    ${findingsHtml}
+    ${filesHtml}
+    ${diffHtml}
+    ${st.is_git ? `<div><div class="field-label">Nội dung commit</div><textarea class="bp-textarea" id="msg" rows="2" placeholder="Mô tả ngắn gọn thay đổi…">${esc(draft)}</textarea></div>` : ""}
+    <div id="progress">
+      <div class="prog-top"><span>Đang thực thi lệnh Git…</span><button class="btn btn-sm btn-danger" id="cancel" type="button">Hủy</button></div>
+      <div class="prog-bar"><i></i></div>
+    </div>
+    <div class="action-row">
+      ${mainBtn}
+      ${st.is_git ? `
+        <button class="btn" id="pull" type="button" ${busy || locked ? "disabled" : ""}>Kéo bản mới về</button>
+        <button class="btn" id="merge" type="button" ${busy || locked ? "disabled" : ""}>Gộp thử</button>
+        <button class="btn btn-ghost" id="history" type="button" ${busy ? "disabled" : ""}>Lịch sử</button>
+        <button class="btn btn-ghost" id="unlock" type="button" ${busy ? "disabled" : ""}>Gỡ index.lock</button>
+      ` : ""}
+      <button class="btn btn-danger" id="remove" type="button" ${busy ? "disabled" : ""}>Gỡ thẻ</button>
+    </div>
+    <div class="bp-box">
+      <div class="bp-box-head">
+        <span>Nhật ký hoạt động</span>
+        <button class="btn btn-sm btn-ghost" id="btnClearLog" type="button">Xóa log</button>
+      </div>
+      <div id="log">${esc(logBuffer)}</div>
+    </div>`;
+
+  const logEl = $("#log");
+  if (logEl) logEl.scrollTop = logEl.scrollHeight;
+  const msg = $("#msg");
+  if (msg) msg.addEventListener("input", () => { drafts[st.path] = msg.value; });
+
+  const on = (id, fn) => { const n = $(id); if (n) n.addEventListener("click", fn); };
+  on("#open-gh", () => opener.openUrl(p.github_url));
+  on("#refresh", () => refreshOne(st.path));
+  on("#btnCloseDiff", () => { activeDiffFile = null; activeDiffText = ""; renderDetail(); });
+  on("#btnClearLog", () => { logBuffer = ""; const l = $("#log"); if (l) l.textContent = ""; });
+  on("#push", () => runOp("save_push", { path: st.path, message: $("#msg").value, fingerprint: st.fingerprint, confirm_large: false }, p));
+  on("#pull", () => runOp("pull", { path: st.path }, p));
+  on("#merge", () => confirmDlg("Gộp thử?", "App sẽ gộp commit trên GitHub vào bản của bạn. Không conflict thì đẩy thẳng lên nhánh chính. Có conflict thì app hủy gộp, giữ nguyên bản của bạn, đẩy lên nhánh mới và mở trang so sánh.", () => runOp("merge_trial", { path: st.path }, p)));
+  on("#init", () => createDlg(p, false));
+  on("#attach", () => createDlg(p, true));
+  on("#history", async () => {
+    try {
+      const rows = await invoke("history", { path: st.path });
+      const body = rows.length
+        ? rows.map(r => `<div class="list-item"><div><b>${esc(r[0])}</b> · <span>${esc(r[2])}</span><div class="repo-meta-line">${esc(r[1])}</div></div></div>`).join("")
+        : `<p>Chưa có commit nào.</p>`;
+      showDlg("Lịch sử commit", `${body}<div class="dlg-foot"><button class="btn" id="dlg-close-btn" type="button">Đóng</button></div>`);
+      on("#dlg-close-btn", closeDlg);
+    } catch (e) { log(String(e)); }
+  });
+  on("#unlock", () => confirmDlg("Gỡ index.lock?", "Chỉ gỡ khi không còn tiến trình Git nào đang chạy trong repo này. App sẽ kiểm tra lại trước khi gỡ.", () => runOp("remove_lock", { path: st.path }, p)));
+  on("#remove", () => confirmDlg("Gỡ thẻ project?", "Chỉ gỡ thẻ khỏi app, thư mục trên máy giữ nguyên.", async () => {
+    await invoke("remove_project", { path: st.path });
+    projectOrder = projectOrder.filter(x => x !== st.path);
+    projectMap.delete(st.path);
+    selected = projectOrder[0] ?? null;
+    activeDiffFile = null;
+    render();
+  }));
+
+  document.querySelectorAll(".file-row").forEach(row => {
+    row.addEventListener("click", async () => {
+      const file = row.dataset.file;
+      if (activeDiffFile === file && !activeDiffLoading) {
+        activeDiffFile = null;
+        activeDiffText = "";
+        renderDetail();
+        return;
+      }
+      activeDiffFile = file;
+      activeDiffLoading = true;
+      activeDiffText = "";
+      renderDetail();
+      try {
+        const diff = await invoke("file_diff", { path: st.path, file });
+        if (activeDiffFile === file) {
+          activeDiffText = diff;
+          activeDiffLoading = false;
+          renderDetail();
+        }
+      } catch (e) {
+        if (activeDiffFile === file) {
+          activeDiffText = `Không đọc được diff: ${String(e)}`;
+          activeDiffLoading = false;
+          renderDetail();
+        }
+      }
+    });
+  });
+
+  document.querySelectorAll("[data-act]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const f = ordered[Number(btn.dataset.i)];
+      if (btn.dataset.act === "ignore") {
+        confirmDlg("Thêm vào .gitignore?", `Thêm dòng cho ${f.path} vào .gitignore để app không đẩy file này nữa.`, () => runOp("gitignore_add", { path: st.path, file: f.path }, p));
+      } else if (btn.dataset.act === "untrack") {
+        confirmDlg("Gỡ khỏi Git?", `Gỡ ${f.path} khỏi Git nhưng giữ file trên máy. Nếu file đã từng lên GitHub, nó vẫn còn trong lịch sử — hãy đổi/thu hồi key trong đó.`, () => runOp("untrack", { path: st.path, file: f.path }, p));
+      } else if (btn.dataset.act === "allow") {
+        confirmDlg("Bỏ qua dòng này?", `Chỉ bỏ qua đúng chỗ khớp mẫu ở ${f.path}${f.line_no ? ` dòng ${f.line_no}` : ""}. Chỗ khác vẫn bị chặn.`, async () => {
+          try { await invoke("allow_finding", { path: st.path, finding: f }); await refreshOne(st.path); }
+          catch (e) { log(String(e)); }
+        });
+      }
+    });
+  });
+}
+
+function render() { renderCards(); renderAccount(); renderDetail(); }
+
+/* ── REFRESH & OPERATIONS ── */
+async function refreshOne(path) {
+  loadingPaths.add(path);
+  renderCards();
   try {
-    const r = await invoke(cmd, {args});
-    (r.steps||[]).forEach(log);
-    log(r.message);
-    if(r.raw_error) log(r.raw_error);
-    if(r.compare_url) opener.openUrl(r.compare_url);
-    if(r.committed && p) delete drafts[p.status.path];
-    busy = false;
-    if(r.stage === "git_config"){ identityDlg(() => runOp(cmd, args, p, true)); }
-    else if(r.needs_confirmation && !retry){
-      confirmDlg("Cần xác nhận", r.message, () => runOp(cmd, {...args, confirm_large:true}, p, true));
-    } else if(r.offer_local_only && !retry){
-      confirmDlg("Chỉ lưu trên máy?", r.message + "\nNếu GitHub đã có commit mới, hai bên sẽ lệch nhau và phải Gộp thử sau.", () =>
-        runOp("save_local", {path:args.path, message:args.message, fingerprint:args.fingerprint, confirm_large:args.confirm_large}, p, true));
-    }
-    if(p) await refreshOne(p.status.path); else render();
-    return r;
-  } catch(e){
-    busy = false; render(); log(String(e));
+    const v = await invoke("refresh_project", { path });
+    projectMap.set(path, v);
+    if (!projectOrder.includes(path)) projectOrder.push(path);
+  } catch (e) {
+    log(String(e));
+  } finally {
+    loadingPaths.delete(path);
+    render();
   }
 }
 
-function showDlg(html){ $("#dlg-body").innerHTML = html; const d = $("#dlg"); if(!d.open) d.showModal(); }
-function closeDlg(){ $("#dlg").close(); }
-function confirmDlg(title, body, fn){
-  showDlg(`<h3>${esc(title)}</h3><p style="white-space:pre-wrap">${esc(body)}</p>
-    <div class="row" style="justify-content:flex-end"><button id="d-no">Hủy</button><button id="d-yes" class="primary">Đồng ý</button></div>`);
-  $("#d-no").onclick = closeDlg;
-  $("#d-yes").onclick = () => { closeDlg(); fn(); };
+async function refreshAccounts() {
+  try {
+    const r = await invoke("load_accounts");
+    accounts = r.accounts || [];
+    activeAccount = r.active_account || null;
+  } catch (e) {
+    log(String(e));
+  } finally {
+    accountsLoaded = true;
+    renderAccount();
+  }
 }
 
-function identityDlg(after){
-  showDlg(`<h3>Đặt tên/email cho Git</h3>
+async function runOp(cmd, args, p, retry) {
+  if (busy) return;
+  busy = true;
+  render();
+  const prog = $("#progress");
+  if (prog) prog.style.display = "block";
+  const cancelBtn = $("#cancel");
+  if (cancelBtn) cancelBtn.addEventListener("click", () => invoke("cancel_op"));
+  try {
+    const r = await invoke(cmd, { args });
+    (r.steps || []).forEach(log);
+    log(r.message);
+    if (r.raw_error) log(r.raw_error);
+    if (r.compare_url) opener.openUrl(r.compare_url);
+    if (r.committed && p) delete drafts[p.status.path];
+    busy = false;
+    if (r.stage === "git_config") {
+      identityDlg(() => runOp(cmd, args, p, true));
+    } else if (r.needs_confirmation && !retry) {
+      confirmDlg("Cần xác nhận", r.message, () => runOp(cmd, { ...args, confirm_large: true }, p, true));
+    } else if (r.offer_local_only && !retry) {
+      confirmDlg("Chỉ lưu trên máy?", r.message + "\nNếu GitHub đã có commit mới, hai bên sẽ lệch nhau và phải Gộp thử sau.", () =>
+        runOp("save_local", { path: args.path, message: args.message, fingerprint: args.fingerprint, confirm_large: args.confirm_large }, p, true));
+    }
+    if (p) await refreshOne(p.status.path);
+    else render();
+    return r;
+  } catch (e) {
+    busy = false;
+    render();
+    log(String(e));
+  }
+}
+
+/* ── DIALOGS ── */
+function showDlg(title, html) {
+  $("#dlg-title").textContent = title;
+  $("#dlg-body").innerHTML = html;
+  const d = $("#dlg");
+  if (!d.open) d.showModal();
+}
+function closeDlg() { const d = $("#dlg"); if (d.open) d.close(); }
+$("#dlg-x").addEventListener("click", closeDlg);
+
+function confirmDlg(title, body, fn) {
+  showDlg(title, `<p style="white-space:pre-wrap">${esc(body)}</p>
+    <div class="dlg-foot">
+      <button class="btn btn-ghost" id="d-no" type="button">Hủy</button>
+      <button class="btn btn-primary" id="d-yes" type="button">Đồng ý</button>
+    </div>`);
+  $("#d-no").addEventListener("click", closeDlg);
+  $("#d-yes").addEventListener("click", () => { closeDlg(); fn(); });
+}
+
+function accountDlg() {
+  const others = accounts.filter(a => a !== activeAccount);
+  const statusLine = activeAccount
+    ? `<div class="list-item"><div><b>@${esc(activeAccount)}</b><div class="repo-meta-line">Đang hoạt động</div></div><button class="btn btn-sm btn-danger" id="m-logout" type="button" ${busy ? "disabled" : ""}>Đăng xuất</button></div>`
+    : `<div class="banner warn">Chưa đăng nhập tài khoản GitHub nào trên máy.</div>`;
+  const othersHtml = others.map(a =>
+    `<div class="list-item"><b>@${esc(a)}</b><button class="btn btn-sm switch-acc" data-a="${esc(a)}" type="button" ${busy ? "disabled" : ""}>Chuyển sang</button></div>`
+  ).join("");
+  showDlg("Tài khoản GitHub", `
+    ${statusLine}
+    ${othersHtml}
+    <div class="dlg-foot">
+      <button class="btn btn-ghost" id="m-close" type="button">Đóng</button>
+      <button class="btn btn-primary" id="m-login" type="button" ${busy ? "disabled" : ""}>${activeAccount ? "+ Thêm tài khoản" : "Đăng nhập GitHub"}</button>
+    </div>`);
+  $("#m-close").addEventListener("click", closeDlg);
+  $("#m-login").addEventListener("click", () => { closeDlg(); doLogin(); });
+  const lo = $("#m-logout");
+  if (lo) lo.addEventListener("click", () => {
+    closeDlg();
+    confirmDlg("Đăng xuất?", `Đăng xuất tài khoản ${activeAccount} khỏi máy này?`, () => accountAction("logout", activeAccount));
+  });
+  document.querySelectorAll(".switch-acc").forEach(b => {
+    b.addEventListener("click", () => { closeDlg(); accountAction("switch", b.dataset.a); });
+  });
+}
+
+function identityDlg(after) {
+  showDlg("Đặt tên/email cho Git", `
     <p>Đặt một lần, dùng tên và email GitHub để commit hiện đúng avatar.</p>
-    <label>Tên</label><input id="id-name" placeholder="duckdangchill">
-    <label>Email</label><input id="id-email" placeholder="ban@example.com">
-    <div class="row" style="justify-content:flex-end;margin-top:14px"><button id="d-no">Hủy</button><button id="d-yes" class="primary">Lưu và làm tiếp</button></div>`);
-  $("#d-no").onclick = closeDlg;
-  $("#d-yes").onclick = async () => {
-    try { log(await invoke("set_identity", {name: $("#id-name").value, email: $("#id-email").value})); closeDlg(); after && after(); }
-    catch(e){ log(String(e)); }
-  };
+    <div><div class="field-label">Tên</div><input class="bp-input" id="id-name" placeholder="duckdangchill" /></div>
+    <div><div class="field-label">Email</div><input class="bp-input" id="id-email" placeholder="ban@example.com" /></div>
+    <div class="dlg-foot">
+      <button class="btn btn-ghost" id="d-no" type="button">Hủy</button>
+      <button class="btn btn-primary" id="d-yes" type="button">Lưu và làm tiếp</button>
+    </div>`);
+  $("#d-no").addEventListener("click", closeDlg);
+  $("#d-yes").addEventListener("click", async () => {
+    try {
+      log(await invoke("set_identity", { name: $("#id-name").value, email: $("#id-email").value }));
+      closeDlg();
+      if (after) after();
+    } catch (e) { log(String(e)); }
+  });
 }
 
-async function offerIdentity(){
+async function offerIdentity() {
   try {
     const r = await invoke("identity_preview");
-    if(r.error || !r.new) return;
+    if (r.error || !r.new) return;
     const oldS = r.old ? `${r.old[0]} <${r.old[1]}>` : "(chưa đặt)";
     const newS = `${r.new[0]} <${r.new[1]}>`;
-    if(r.old && r.old[0]===r.new[0] && r.old[1]===r.new[1]) return;
-    showDlg(`<h3>Đổi tên/email commit theo tài khoản?</h3>
+    if (r.old && r.old[0] === r.new[0] && r.old[1] === r.new[1]) return;
+    showDlg("Đổi tên/email commit?", `
       <p>Hiện tại: <b>${esc(oldS)}</b><br>Theo tài khoản GitHub: <b>${esc(newS)}</b></p>
-      <div class="row" style="justify-content:flex-end"><button id="d-no">Giữ nguyên</button><button id="d-yes" class="primary">Đổi theo tài khoản</button></div>`);
-    $("#d-no").onclick = () => { closeDlg(); log("Giữ nguyên tên/email commit hiện tại."); };
-    $("#d-yes").onclick = async () => {
-      try { log(await invoke("set_identity", {name: r.new[0], email: r.new[1]})); } catch(e){ log(String(e)); }
+      <div class="dlg-foot">
+        <button class="btn btn-ghost" id="d-no" type="button">Giữ nguyên</button>
+        <button class="btn btn-primary" id="d-yes" type="button">Đổi theo tài khoản</button>
+      </div>`);
+    $("#d-no").addEventListener("click", () => { closeDlg(); log("Giữ nguyên tên/email commit hiện tại."); });
+    $("#d-yes").addEventListener("click", async () => {
+      try { log(await invoke("set_identity", { name: r.new[0], email: r.new[1] })); } catch (e) { log(String(e)); }
       closeDlg();
-    };
-  } catch(e){ /* identity là tùy chọn */ }
+    });
+  } catch (_) {}
 }
 
-async function doLogin(){
-  if(busy) return;
-  busy = true; render();
-  showDlg(`<h3>Đăng nhập GitHub</h3><p>Mở trang đăng nhập rồi nhập mã này:</p>
-    <div class="code" id="login-code">Đang lấy mã…</div>
-    <div class="row"><button id="open-device" class="primary">Mở trang đăng nhập</button>
-    <button id="login-cancel">Hủy</button></div>`);
-  $("#open-device").onclick = () => opener.openUrl("https://github.com/login/device");
-  $("#login-cancel").onclick = () => { invoke("cancel_op"); closeDlg(); };
-  $("#dlg").addEventListener("close", () => invoke("cancel_op"), {once:true});
+async function doLogin() {
+  if (busy) return;
+  busy = true;
+  render();
+  showDlg("Đăng nhập GitHub", `
+    <p>Mở trang đăng nhập rồi nhập mã bên dưới:</p>
+    <div class="device-code" id="login-code">Đang lấy mã…</div>
+    <div class="dlg-foot">
+      <button class="btn btn-ghost" id="login-cancel" type="button">Hủy</button>
+      <button class="btn btn-primary" id="open-device" type="button">Mở trang đăng nhập ↗</button>
+    </div>`);
+  $("#open-device").addEventListener("click", () => opener.openUrl("https://github.com/login/device"));
+  $("#login-cancel").addEventListener("click", () => { invoke("cancel_op"); closeDlg(); });
+  $("#dlg").addEventListener("close", () => invoke("cancel_op"), { once: true });
   try {
     await invoke("login");
-    closeDlg(); log("Đăng nhập xong.");
+    closeDlg();
+    log("Đăng nhập xong.");
     busy = false;
-    await boot();
+    await refreshAccounts();
     offerIdentity();
-  } catch(e){
-    busy = false; closeDlg(); render(); log(String(e));
+  } catch (e) {
+    busy = false;
+    closeDlg();
+    render();
+    log(String(e));
   }
 }
 
-async function accountAction(action, name){
-  if(busy) return;
-  busy = true; render();
+async function accountAction(action, name) {
+  if (busy) return;
+  busy = true;
+  render();
   try {
-    const r = await invoke("account_action", {action, loginName: name});
-    accounts = r.accounts; activeAccount = r.active;
-    busy = false; render();
+    const r = await invoke("account_action", { action, loginName: name });
+    accounts = r.accounts || [];
+    activeAccount = r.active || null;
+    accountsLoaded = true;
+    busy = false;
+    render();
     log(action === "switch" ? `Đã đổi sang tài khoản ${name}.` : `Đã đăng xuất ${name}.`);
     offerIdentity();
-  } catch(e){ busy = false; render(); log(String(e)); }
+  } catch (e) {
+    busy = false;
+    render();
+    log(String(e));
+  }
 }
 
-async function createDlg(p, existing){
+async function createDlg(p, existing) {
   const st = p.status;
   let preview = null;
-  if(!existing){
-    showDlg(`<h3>Đang xem trước…</h3><p>App hỏi chính Git xem file nào sẽ được đưa lên.</p>`);
-    try { preview = await invoke("preview_init", {path: st.path}); } catch(e){ log(String(e)); }
+  if (!existing) {
+    showDlg("Đang xem trước…", `<p>App đang hỏi chính Git xem file nào sẽ được đưa lên…</p>`);
+    try { preview = await invoke("preview_init", { path: st.path }); } catch (e) { log(String(e)); }
   }
   const defName = baseName(st.path).replace(/[^A-Za-z0-9._-]/g, "-");
-  showDlg(`<h3>${existing ? "Gắn GitHub & Đẩy lên" : "Đưa project này lên GitHub"}</h3>
-    ${preview ? `<p>Sẽ đưa lên <b>${preview.included.length}</b> file, loại <b>${preview.excluded.length}</b> file theo .gitignore.
-      ${preview.gitignore_additions.length?`<br>Thêm vào .gitignore: ${preview.gitignore_additions.map(esc).join(", ")}`:""}
-      ${preview.findings.some(f=>f.severity==="block")?`<br><b style="color:var(--danger)">Có file bị chặn an toàn, xem danh sách ở màn hình chính.</b>`:""}</p>` : ""}
-    <label>Tên repo trên GitHub</label><input id="repo-name" value="${esc(defName)}">
-    <div class="check"><input type="checkbox" id="repo-private" checked><label for="repo-private" style="margin:0">Private (chỉ mình bạn thấy)</label></div>
-    ${existing?`<label>Hoặc dán link repo GitHub đã có để gắn</label><input id="repo-url" placeholder="https://github.com/ban/repo">`:""}
-    <div class="row" style="justify-content:flex-end"><button id="d-no">Hủy</button><button id="d-yes" class="primary">Tạo &amp; Đẩy lên</button></div>`);
-  $("#d-no").onclick = closeDlg;
-  $("#d-yes").onclick = () => {
+  showDlg(existing ? "Gắn GitHub & Đẩy lên" : "Đưa project lên GitHub", `
+    ${preview ? `<div class="banner warn">Sẽ đưa lên <b>${preview.included.length}</b> file, loại <b>${preview.excluded.length}</b> file theo .gitignore.${preview.gitignore_additions.length ? `<br>Thêm vào .gitignore: ${preview.gitignore_additions.map(esc).join(", ")}` : ""}${preview.findings.some(f => f.severity === "block") ? `<br><b>Có file bị chặn an toàn, xem danh sách ở màn hình chính.</b>` : ""}</div>` : ""}
+    <div><div class="field-label">Tên repo trên GitHub</div><input class="bp-input" id="repo-name" value="${esc(defName)}" /></div>
+    <label class="check-row"><input type="checkbox" id="repo-private" checked /><span>Private (chỉ mình bạn thấy)</span></label>
+    ${existing ? `<div><div class="field-label">Hoặc dán link repo GitHub đã có</div><input class="bp-input" id="repo-url" placeholder="https://github.com/ban/repo" /></div>` : ""}
+    <div class="dlg-foot">
+      <button class="btn btn-ghost" id="d-no" type="button">Hủy</button>
+      <button class="btn btn-primary" id="d-yes" type="button">Tạo &amp; Đẩy lên</button>
+    </div>`);
+  $("#d-no").addEventListener("click", closeDlg);
+  $("#d-yes").addEventListener("click", () => {
     const name = $("#repo-name").value.trim();
     const priv = $("#repo-private").checked;
     const url = existing ? $("#repo-url").value.trim() : "";
     closeDlg();
-    if(existing && url) runOp("attach_existing", {path: st.path, url, confirm_large:false}, p);
-    else if(existing) runOp("create_existing", {path: st.path, name, private: priv, confirm_large:false, fingerprint: st.fingerprint}, p);
-    else runOp("init_create", {path: st.path, name, private: priv, confirm_large:false, fingerprint: preview ? preview.fingerprint : st.fingerprint}, p);
-  };
+    if (existing && url) runOp("attach_existing", { path: st.path, url, confirm_large: false }, p);
+    else if (existing) runOp("create_existing", { path: st.path, name, private: priv, confirm_large: false, fingerprint: st.fingerprint }, p);
+    else runOp("init_create", { path: st.path, name, private: priv, confirm_large: false, fingerprint: preview ? preview.fingerprint : st.fingerprint }, p);
+  });
 }
 
-async function cloneDlg(){
-  showDlg(`<h3>Tải repo từ GitHub</h3><p>Đang đọc danh sách repo của tài khoản…</p>`);
+async function cloneDlg() {
+  showDlg("Tải repo từ GitHub", `<p>Đang đọc danh sách repo của tài khoản…</p>`);
   let repos = [], err = "";
-  try { const r = await invoke("list_repos"); repos = r.repos; err = r.error; } catch(e){ err = String(e); }
-  showDlg(`<h3>Tải repo từ GitHub</h3>
-    ${err?`<div class="banner warn">${esc(err)}</div>`:""}
-    <div style="max-height:220px;overflow-y:auto">${repos.map(r =>
-      `<div class="finding"><div class="grow"><b>${esc(r[0])}</b> ${r[2]?'<span class="tag warn">Private</span>':""}</div>
-       <button class="clone-pick" data-url="${esc(r[1])}">Tải về</button></div>`).join("") || "<p>Chưa có repo nào trong danh sách.</p>"}</div>
-    <label>Hoặc dán link repo</label><input id="clone-url" placeholder="https://github.com/ban/repo">
-    <div class="row" style="justify-content:flex-end;margin-top:12px"><button id="d-no">Hủy</button><button id="d-yes" class="primary">Chọn thư mục &amp; Tải</button></div>`);
+  try { const r = await invoke("list_repos"); repos = r.repos || []; err = r.error || ""; } catch (e) { err = String(e); }
+  showDlg("Tải repo từ GitHub", `
+    ${err ? `<div class="banner warn">${esc(err)}</div>` : ""}
+    <div style="max-height:220px;overflow-y:auto;display:flex;flex-direction:column;gap:6px">
+      ${repos.map(r => `<div class="list-item"><div><b>${esc(r[0])}</b> ${r[2] ? `<span class="badge warn">Private</span>` : ""}</div><button class="btn btn-sm clone-pick" data-url="${esc(r[1])}" type="button">Tải về</button></div>`).join("") || "<p>Chưa có repo nào trong danh sách.</p>"}
+    </div>
+    <div><div class="field-label">Hoặc dán link repo</div><input class="bp-input" id="clone-url" placeholder="https://github.com/ban/repo" /></div>
+    <div class="dlg-foot">
+      <button class="btn btn-ghost" id="d-no" type="button">Hủy</button>
+      <button class="btn btn-primary" id="d-yes" type="button">Chọn thư mục &amp; Tải</button>
+    </div>`);
   const start = async (url) => {
-    if(!url) return;
-    const dest = await dialogPlugin.open({directory: true, title: "Chọn thư mục chứa repo"});
-    if(!dest) return;
+    if (!url) return;
+    const dest = await dialogPlugin.open({ directory: true, title: "Chọn thư mục chứa repo" });
+    if (!dest) return;
     closeDlg();
-    const r = await runOp("clone_repo", {url, dest_parent: dest}, null);
-    if(r && r.ok && r.status){
-      await invoke("add_project", {path: r.status.path});
+    const r = await runOp("clone_repo", { url, dest_parent: dest }, null);
+    if (r && r.ok && r.status) {
+      await invoke("add_project", { path: r.status.path });
       selected = r.status.path;
       await refreshOne(r.status.path);
     }
   };
-  document.querySelectorAll(".clone-pick").forEach(b => b.onclick = () => start(b.dataset.url));
-  $("#d-no").onclick = closeDlg;
-  $("#d-yes").onclick = () => start($("#clone-url").value.trim());
+  document.querySelectorAll(".clone-pick").forEach(b => b.addEventListener("click", () => start(b.dataset.url)));
+  $("#d-no").addEventListener("click", closeDlg);
+  $("#d-yes").addEventListener("click", () => start($("#clone-url").value.trim()));
 }
 
-$("#search").oninput = renderCards;
-$("#add").onclick = async () => {
-  const dir = await dialogPlugin.open({directory: true, title: "Chọn thư mục project"});
-  if(!dir) return;
-  await invoke("add_project", {path: dir});
+/* ── GLOBAL CONTROLS ── */
+$("#search").addEventListener("input", renderCards);
+$("#btnAccount").addEventListener("click", accountDlg);
+$("#btnRefreshAll").addEventListener("click", () => {
+  if (busy) return;
+  projectOrder.forEach(p => refreshOne(p));
+});
+$("#add").addEventListener("click", async () => {
+  const dir = await dialogPlugin.open({ directory: true, title: "Chọn thư mục project" });
+  if (!dir) return;
+  await invoke("add_project", { path: dir });
+  if (!projectOrder.includes(dir)) projectOrder.push(dir);
   selected = dir;
+  activeDiffFile = null;
+  render();
   await refreshOne(dir);
-};
-$("#clone-open").onclick = cloneDlg;
+});
+$("#clone-open").addEventListener("click", cloneDlg);
 
 window.addEventListener("focus", () => {
   const now = Date.now();
-  if(busy || now - lastFocusRefresh < 5000 || !selected) return;
+  if (busy || now - lastFocusRefresh < 5000 || !selected) return;
   lastFocusRefresh = now;
   refreshOne(selected);
 });
 
-async function boot(){
+/* ── INSTANT BOOTSTRAP (NON-BLOCKING) ── */
+async function boot() {
   try {
-    const b = await invoke("bootstrap");
-    projects = b.projects; accounts = b.accounts; activeAccount = b.active_account;
-    if(!selected || !projects.some(p => p.status.path === selected))
-      selected = projects[0]?.status.path ?? null;
+    const fast = await invoke("bootstrap_fast");
+    projectOrder = fast.project_paths || [];
+    if (!selected || !projectOrder.includes(selected)) {
+      selected = projectOrder[0] ?? null;
+    }
     const warns = [];
-    if(!b.git_ok) warns.push("Máy chưa có Git — app chưa đẩy/kéo được. Hãy cài Git rồi mở lại app.");
-    if(!b.gh_ok) warns.push("Máy chưa có GitHub CLI (gh) — chưa đăng nhập/tạo repo được.");
+    if (!fast.git_ok) warns.push("Máy chưa có Git — app chưa đẩy/kéo được. Hãy cài Git rồi mở lại app.");
+    if (!fast.gh_ok) warns.push("Máy chưa có GitHub CLI (gh) — chưa đăng nhập/tạo repo được.");
     $("#tools").innerHTML = warns.map(w => `<div class="banner warn">${esc(w)}</div>`).join("");
+    if (warns.length) log(warns.join("\n") + `\nLog: ${fast.log_path}`);
+
+    // Hiển thị ngay danh sách thẻ & Skeleton trước khi chờ git/gh
+    projectOrder.forEach(p => loadingPaths.add(p));
     render();
-    if(warns.length) log(warns.join("\n") + `\nLog: ${b.log_path}`);
-  } catch(e){
+
+    // Tải tài khoản GitHub chạy nền không chặn project
+    refreshAccounts();
+
+    // Ưu tiên tải project đang chọn trước, các project còn lại tải song song
+    if (selected) {
+      await refreshOne(selected);
+    }
+    const others = projectOrder.filter(p => p !== selected);
+    await Promise.allSettled(others.map(p => refreshOne(p)));
+  } catch (e) {
     $("#detail").innerHTML = `<div class="banner err">Không đọc được dữ liệu: ${esc(String(e))}</div>`;
   }
 }
+
 boot();
 </script>
 </body>

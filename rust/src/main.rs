@@ -98,12 +98,130 @@ struct Bootstrap {
     log_path: String,
 }
 
+#[derive(Serialize)]
+struct BootstrapFast {
+    project_paths: Vec<String>,
+    git_ok: bool,
+    gh_ok: bool,
+    log_path: String,
+}
+
+#[derive(Serialize)]
+struct AccountsInfo {
+    accounts: Vec<String>,
+    active_account: Option<String>,
+}
+
+#[tauri::command]
+async fn bootstrap_fast(state: State<'_, AppState>) -> Result<BootstrapFast, String> {
+    let project_paths = state.projects.lock().map(|p| p.clone()).unwrap_or_default();
+    tauri::async_runtime::spawn_blocking(move || BootstrapFast {
+        project_paths,
+        git_ok: which("git").is_some(),
+        gh_ok: which("gh").is_some(),
+        log_path: app_config::log_path().to_string_lossy().into_owned(),
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn load_accounts(state: State<'_, AppState>) -> Result<AccountsInfo, String> {
+    let core = Arc::clone(&state.core);
+    tauri::async_runtime::spawn_blocking(move || {
+        let ops = GitHubOps::new(&core);
+        let (accounts, active_account) = if which("gh").is_some() {
+            ops.list_accounts(&home())
+        } else {
+            (Vec::new(), None)
+        };
+        AccountsInfo {
+            accounts,
+            active_account,
+        }
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
+fn truncate_diff(raw: &str, max_lines: usize) -> String {
+    let mut out = String::new();
+    let mut count = 0usize;
+    for line in raw.lines() {
+        if count >= max_lines {
+            out.push_str(&format!("\n... (đã rút gọn sau {max_lines} dòng)"));
+            break;
+        }
+        out.push_str(line);
+        out.push('\n');
+        count += 1;
+    }
+    out
+}
+
+#[tauri::command]
+async fn file_diff(
+    state: State<'_, AppState>,
+    path: String,
+    file: String,
+) -> Result<String, String> {
+    let core = Arc::clone(&state.core);
+    tauri::async_runtime::spawn_blocking(move || {
+        let repo = Path::new(&path);
+        let mut r = core.git(repo, &["diff", "--no-color", "HEAD", "--", &file]);
+        if !r.ok || r.stdout.trim().is_empty() {
+            r = core.git(repo, &["diff", "--no-color", "--", &file]);
+        }
+        if r.ok && !r.stdout.trim().is_empty() {
+            return truncate_diff(&r.stdout, 260);
+        }
+        let target = repo.join(&file);
+        if target.is_file() {
+            if let Ok(bytes) = std::fs::read(&target) {
+                if bytes.iter().take(4096).any(|&b| b == 0) {
+                    return format!(
+                        "(File nhị phân — {} bytes, không hiển thị diff văn bản)",
+                        bytes.len()
+                    );
+                }
+                let text = String::from_utf8_lossy(&bytes);
+                let mut out = String::from("+++ File mới (chưa commit)\n");
+                let mut count = 0usize;
+                for line in text.lines() {
+                    if count >= 120 {
+                        out.push_str("\n... (đã rút gọn ở 120 dòng đầu)");
+                        break;
+                    }
+                    out.push('+');
+                    out.push(' ');
+                    out.push_str(line);
+                    out.push('\n');
+                    count += 1;
+                }
+                return out;
+            }
+        }
+        String::from("(Không có nội dung diff để hiển thị cho file này.)")
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 async fn bootstrap(state: State<'_, AppState>) -> Result<Bootstrap, String> {
     let core = Arc::clone(&state.core);
     let paths = state.projects.lock().map(|p| p.clone()).unwrap_or_default();
     tauri::async_runtime::spawn_blocking(move || {
-        let projects = paths.iter().map(|p| view(&core, p)).collect();
+        let projects: Vec<ProjectView> = std::thread::scope(|s| {
+            let handles: Vec<_> = paths
+                .iter()
+                .map(|p| {
+                    let core = &core;
+                    s.spawn(move || view(core, p))
+                })
+                .collect();
+            handles.into_iter().filter_map(|h| h.join().ok()).collect()
+        });
         let ops = GitHubOps::new(&core);
         let (accounts, active) = if which("gh").is_some() {
             ops.list_accounts(&home())
@@ -409,6 +527,9 @@ fn main() {
         .manage(state)
         .invoke_handler(tauri::generate_handler![
             bootstrap,
+            bootstrap_fast,
+            load_accounts,
+            file_diff,
             refresh_project,
             add_project,
             remove_project,

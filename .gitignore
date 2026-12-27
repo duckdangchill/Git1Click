@@ -3,3 +3,7 @@
 !.env.example
 *.log
 .DS_Store
+
+rust/target/
+rust/icons/icon.png
+rust/1.bash
