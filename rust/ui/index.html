@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Git 1 Click</title>
+<style>
+:root{--bg:#0f172a;--panel:#1e293b;--panel2:#16213a;--border:#334155;--text:#e2e8f0;--muted:#94a3b8;--accent:#2563eb;--accent2:#1d4ed8;--danger:#f87171;--danger-bg:#3b1d24;--warn:#fbbf24;--warn-bg:#3a2f14;--ok:#4ade80;--radius:10px}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI","Noto Sans","Be Vietnam Pro",Inter,sans-serif;font-size:14px}
+#app{display:flex;height:100vh;overflow:hidden}
+aside{width:320px;min-width:260px;max-width:38vw;border-right:1px solid var(--border);display:flex;flex-direction:column;padding:14px;gap:10px;background:var(--panel2)}
+main{flex:1;min-width:0;overflow-y:auto;padding:18px 20px}
+h1{font-size:19px;margin:0}
+.sub{color:var(--muted);font-size:12.5px;margin-top:2px}
+input,textarea,select{background:#0b1222;color:var(--text);border:1px solid var(--border);border-radius:8px;padding:9px 11px;font:inherit;width:100%}
+input:focus,textarea:focus{outline:2px solid var(--accent);border-color:transparent}
+button{background:#334155;color:var(--text);border:1px solid #475569;border-radius:9px;padding:9px 14px;font:inherit;cursor:pointer}
+button:hover:not(:disabled){background:#3f5069}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.primary{background:var(--accent);border-color:var(--accent2);font-weight:600;padding:12px 18px;font-size:15px}
+button.primary:hover:not(:disabled){background:var(--accent2)}
+button.danger{border-color:#7f1d1d;color:#fca5a5}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#cards{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;min-height:0}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:11px 12px;cursor:pointer}
+.card.sel{border-color:var(--accent)}
+.card .name{font-weight:600;display:flex;justify-content:space-between;gap:8px}
+.card .meta{color:var(--muted);font-size:12px;margin-top:3px;word-break:break-all}
+.badge{font-size:11px;padding:2px 8px;border-radius:99px;background:#334155;white-space:nowrap}
+.badge.bad{background:var(--danger-bg);color:var(--danger)}
+.badge.ok{background:#14301f;color:var(--ok)}
+.badge.warn{background:var(--warn-bg);color:var(--warn)}
+.account{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px}
+.account .who{font-weight:600;margin-bottom:8px}
+.banner{border-radius:var(--radius);padding:11px 13px;margin-bottom:12px}
+.banner.err{background:var(--danger-bg);border:1px solid #7f1d1d}
+.banner.warn{background:var(--warn-bg);border:1px solid #92600a}
+.title-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.title-row h2{margin:0;font-size:20px}
+.meta{color:var(--muted);margin:6px 0 14px;word-break:break-all}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:13px;margin-bottom:14px}
+.finding{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.finding:last-child{border-bottom:none}
+.finding .grow{flex:1;min-width:220px}
+.finding .path{font-weight:600;word-break:break-all}
+.finding .reason{color:var(--muted);font-size:12.5px}
+.tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px}
+.tag.block{background:var(--danger-bg);color:var(--danger)}
+.tag.warn{background:var(--warn-bg);color:var(--warn)}
+.files{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;max-height:300px;overflow-y:auto}
+.files div{padding:3px 0;word-break:break-all}
+.st{color:var(--muted);display:inline-block;min-width:74px}
+.st.bad{color:var(--danger)}
+#log{min-height:44px;background:#0b1222;border:1px solid var(--border);border-radius:var(--radius);padding:11px 13px;white-space:pre-wrap;word-break:break-word;max-height:220px;overflow-y:auto;font-size:12.5px;color:#cbd5e1}
+#progress{display:none;margin-bottom:12px}
+.bar{height:8px;background:#0b1222;border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;width:35%;background:var(--accent);border-radius:99px}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:12px;max-width:560px;width:92vw;padding:20px}
+dialog::backdrop{background:rgba(2,6,23,.7)}
+dialog h3{margin-top:0}
+.code{font-size:30px;font-weight:700;letter-spacing:3px;text-align:center;padding:14px;background:#0b1222;border-radius:10px;margin:12px 0}
+label{display:block;margin:10px 0 5px;color:var(--muted)}
+.check{display:flex;gap:8px;align-items:center;margin:12px 0}
+.check input{width:auto}
+.empty{color:var(--muted);text-align:center;padding:40px 10px}
+@media(max-width:900px){aside{width:250px;min-width:220px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside>
+    <div><h1>Git 1 Click</h1><div class="sub">Lưu và đẩy code lên GitHub trong một click</div></div>
+    <div id="tools"></div>
+    <div class="account">
+      <div class="who" id="who">GitHub: chưa đăng nhập</div>
+      <div class="row" id="account-btns"></div>
+    </div>
+    <input id="search" type="search" placeholder="Tìm project…">
+    <div id="cards"></div>
+    <button id="add">Thêm project</button>
+    <button id="clone-open">Tải repo từ GitHub</button>
+  </aside>
+  <main id="detail"><div class="empty">Đang đọc project…</div></main>
+</div>
+
+<dialog id="dlg"><div id="dlg-body"></div></dialog>
+
+<script>
+const { invoke } = window.__TAURI__.core;
+const { listen } = window.__TAURI__.event;
+const dialogPlugin = window.__TAURI__.dialog;
+const opener = window.__TAURI__.opener;
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+let projects = [], selected = null, accounts = [], activeAccount = null;
+let busy = false, drafts = {}, lastFocusRefresh = 0;
+
+function log(msg){ const el=$("#log"); if(el){ el.textContent += (el.textContent?"\n":"")+msg; el.scrollTop=el.scrollHeight; } }
+listen("progress", e => { log(e.payload); const c = String(e.payload).match(/\b[A-Z0-9]{4}-[A-Z0-9]{4}\b/); if(c && $("#login-code")) $("#login-code").textContent = c[0]; });
+
+function badgeOf(p){ return p.findings.some(f=>f.severity==="block") ? "Cần xử lý" : p.badge; }
+function badgeClass(b){ return b==="Cần xử lý"?"bad":(b==="Đã đồng bộ"?"ok":"warn"); }
+function baseName(p){ return p.replace(/\/+$/,"").split(/[\\/]/).pop() || p; }
+function current(){ return projects.find(p => p.status.path === selected) || null; }
+
+function renderCards(){
+  const q = $("#search").value.trim().toLowerCase();
+  $("#cards").innerHTML = projects
+    .filter(p => !q || p.status.path.toLowerCase().includes(q))
+    .map(p => `<div class="card ${p.status.path===selected?"sel":""}" data-path="${esc(p.status.path)}">
+      <div class="name"><span>${esc(baseName(p.status.path))}</span><span class="badge ${badgeClass(badgeOf(p))}">${esc(badgeOf(p))}</span></div>
+      <div class="meta">${esc(p.status.branch || "—")} · ${esc(p.status.path)}</div></div>`).join("")
+    || `<div class="empty">Chưa có project nào.<br>Bấm “Thêm project” để bắt đầu.</div>`;
+  document.querySelectorAll(".card").forEach(c => c.onclick = () => { selected = c.dataset.path; render(); });
+}
+
+function renderAccount(){
+  $("#who").textContent = activeAccount ? `GitHub: ${activeAccount}` : "GitHub: chưa đăng nhập";
+  const others = accounts.filter(a => a !== activeAccount);
+  $("#account-btns").innerHTML =
+    `<button id="login" ${busy?"disabled":""}>${activeAccount?"Thêm tài khoản":"Đăng nhập GitHub"}</button>` +
+    others.map(a => `<button class="switch" data-a="${esc(a)}" ${busy?"disabled":""}>Đổi sang ${esc(a)}</button>`).join("") +
+    (activeAccount ? `<button id="logout" ${busy?"disabled":""}>Đăng xuất</button>` : "");
+  $("#login").onclick = doLogin;
+  document.querySelectorAll(".switch").forEach(b => b.onclick = () => accountAction("switch", b.dataset.a));
+  const lo = $("#logout"); if(lo) lo.onclick = () => confirmDlg("Đăng xuất?", `Đăng xuất tài khoản ${activeAccount} khỏi máy này?`, () => accountAction("logout", activeAccount));
+}
+
+const ST = {untracked:"Mới",new:"Mới",modified:"Sửa",deleted:"Xóa",renamed:"Đổi tên",unmerged:"Conflict"};
+
+function renderDetail(){
+  const p = current(), el = $("#detail");
+  if(!p){ el.innerHTML = `<div class="empty">Chọn một project bên trái, hoặc thêm project mới.</div>`; return; }
+  const st = p.status;
+  const blocked = p.findings.filter(f => f.severity === "block");
+  const warns = p.findings.filter(f => f.severity !== "block");
+  const ordered = [...blocked, ...warns];
+  const blockedPaths = new Set(blocked.map(f => f.path));
+  const counts = {};
+  st.changed.forEach(c => counts[c.status] = (counts[c.status]||0)+1);
+  const summary = st.is_git
+    ? `${st.changed.length} file thay đổi (${Object.entries(counts).map(([k,v])=>`${v} ${(ST[k]||k).toLowerCase()}`).join(", ") || "không có"}) · ${st.unpushed_commits} commit chưa đẩy${st.behind?` · GitHub có ${st.behind} commit mới`:""}`
+    : "Thư mục này chưa có Git.";
+  const origin = st.origin_url ? esc(st.origin_url.replace(/\/\/[^@/]+@/,"//[đã che]@")) : "chưa có origin";
+  const sshWarn = st.origin_url && /^(git@|ssh:\/\/)/.test(st.origin_url)
+    ? `<div class="banner warn">Repo này dùng SSH. App đăng nhập GitHub bằng HTTPS, đẩy/kéo qua SSH cần SSH key trên máy.</div>` : "";
+  const issues = st.issues.map(i => `<div class="banner err"><b>${esc(i.message)}</b>${i.guidance?`<div>${esc(i.guidance)}</div>`:""}</div>`).join("");
+  const findingsHtml = ordered.length ? `<div class="panel"><b>${blocked.length?"Bị chặn an toàn":"Cảnh báo"}</b>` +
+    ordered.slice(0,200).map((f,i) => `<div class="finding">
+      <span class="tag ${f.severity==="block"?"block":"warn"}">${f.severity==="block"?"Bị chặn":"Cảnh báo"}</span>
+      <div class="grow"><div class="path">${esc(f.path)}${f.line_no?` (dòng ${f.line_no})`:""}</div>
+      <div class="reason">${esc(f.reason)}${f.guidance?` — ${esc(f.guidance)}`:""}</div></div>
+      <div class="row">
+      ${f.can_gitignore?`<button data-act="ignore" data-i="${i}" ${busy?"disabled":""}>Thêm vào .gitignore</button>`:""}
+      ${f.tracked?`<button data-act="untrack" data-i="${i}" ${busy?"disabled":""}>Gỡ khỏi Git, giữ trên máy</button>`:""}
+      ${f.pattern_id?`<button data-act="allow" data-i="${i}" ${busy?"disabled":""}>Bỏ qua dòng này</button>`:""}
+      </div></div>`).join("") +
+    (ordered.length>200?`<div class="reason">và ${ordered.length-200} cảnh báo khác</div>`:"") + `</div>` : "";
+  const files = st.changed.slice(0,200).map(c =>
+    `<div><span class="st ${blockedPaths.has(c.path)?"bad":""}">${esc(ST[c.status]||c.status)}</span><span class="${blockedPaths.has(c.path)?"st bad":""}">${esc(c.path)}</span></div>`).join("");
+  const draft = drafts[st.path] ?? p.default_message;
+  const locked = st.issues.length > 0;
+  const mainBtn = !st.is_git
+    ? `<button class="primary" id="init" ${busy||locked?"disabled":""}>Đưa project này lên GitHub</button>`
+    : (!st.origin_url
+      ? `<button class="primary" id="attach" ${busy||locked?"disabled":""}>Gắn GitHub &amp; Đẩy lên</button>`
+      : `<button class="primary" id="push" ${busy||locked||blocked.length?"disabled":""}>${blocked.length?"Bị chặn an toàn, xử lý trước khi đẩy":`Lưu &amp; Đẩy lên GitHub${st.changed.length?` (${st.changed.length} file)`:""}`}</button>`);
+  el.innerHTML = `
+    ${issues}${sshWarn}
+    <div class="title-row"><h2>${esc(baseName(st.path))}</h2><span class="badge ${badgeClass(badgeOf(p))}">${esc(badgeOf(p))}</span></div>
+    <div class="meta">Branch ${esc(st.branch||"—")} · origin: ${origin} · ${esc(st.path)}<br>${esc(summary)}</div>
+    ${findingsHtml}
+    ${st.changed.length?`<div class="panel"><div class="files">${files}</div>${st.changed.length>200?`<div class="reason">Hiện 200 dòng đầu, còn ${st.changed.length-200} file khác.</div>`:""}</div>`:""}
+    ${st.is_git?`<label>Nội dung commit</label><textarea id="msg" rows="2">${esc(draft)}</textarea>`:""}
+    <div id="progress"><div class="row"><b>Đang chạy…</b><button id="cancel">Hủy</button></div><div class="bar"><i></i></div></div>
+    <div class="row" style="margin:14px 0">${mainBtn}
+      ${st.is_git?`<button id="pull" ${busy||locked?"disabled":""}>Kéo bản mới về</button>
+      <button id="merge" ${busy||locked?"disabled":""}>Gộp thử</button>
+      <button id="history" ${busy?"disabled":""}>Lịch sử</button>`:""}
+      ${p.github_url?`<button id="open-gh">Mở GitHub</button>`:""}
+      <button id="refresh" ${busy?"disabled":""}>Làm mới</button>
+      ${st.is_git?`<button id="unlock" ${busy?"disabled":""}>Gỡ index.lock</button>`:""}
+      <button id="remove" class="danger" ${busy?"disabled":""}>Gỡ thẻ</button>
+    </div>
+    <div id="log"></div>`;
+  const msg = $("#msg");
+  if(msg) msg.oninput = () => drafts[st.path] = msg.value;
+  const on = (id, fn) => { const n = $(id); if(n) n.onclick = fn; };
+  on("#push", () => runOp("save_push", {path:st.path, message:$("#msg").value, fingerprint:st.fingerprint, confirm_large:false}, p));
+  on("#pull", () => runOp("pull", {path:st.path}, p));
+  on("#merge", () => confirmDlg("Gộp thử?", "App sẽ gộp commit trên GitHub vào bản của bạn. Không conflict thì đẩy thẳng lên nhánh chính. Có conflict thì app hủy gộp, giữ nguyên bản của bạn, đẩy lên nhánh mới và mở trang so sánh.", () => runOp("merge_trial", {path:st.path}, p)));
+  on("#init", () => createDlg(p, false));
+  on("#attach", () => createDlg(p, true));
+  on("#history", async () => {
+    const rows = await invoke("history", {path: st.path});
+    showDlg(`<h3>Lịch sử commit</h3>` + (rows.length ? rows.map(r=>`<div class="finding"><b>${esc(r[0])}</b><span class="reason">${esc(r[1])}</span><span>${esc(r[2])}</span></div>`).join("") : "<p>Chưa có commit nào.</p>") + `<div class="row"><button onclick="document.querySelector('#dlg').close()">Đóng</button></div>`);
+  });
+  on("#open-gh", () => opener.openUrl(p.github_url));
+  on("#refresh", () => refreshOne(st.path));
+  on("#unlock", () => confirmDlg("Gỡ index.lock?", "Chỉ gỡ khi không còn tiến trình Git nào đang chạy trong repo này. App sẽ kiểm tra lại trước khi gỡ.", () => runOp("remove_lock", {path:st.path}, p)));
+  on("#remove", () => confirmDlg("Gỡ thẻ project?", "Chỉ gỡ thẻ khỏi app, thư mục trên máy giữ nguyên.", async () => {
+    await invoke("remove_project", {path: st.path});
+    projects = projects.filter(x => x.status.path !== st.path);
+    selected = projects[0]?.status.path ?? null; render();
+  }));
+  document.querySelectorAll("[data-act]").forEach(btn => btn.onclick = () => {
+    const f = ordered[Number(btn.dataset.i)];
+    if(btn.dataset.act === "ignore") confirmDlg("Thêm vào .gitignore?", `Thêm dòng cho ${f.path} vào .gitignore để app không đẩy file này nữa.`, () => runOp("gitignore_add", {path:st.path, file:f.path}, p));
+    if(btn.dataset.act === "untrack") confirmDlg("Gỡ khỏi Git?", `Gỡ ${f.path} khỏi Git nhưng giữ file trên máy. Nếu file đã từng lên GitHub, nó vẫn còn trong lịch sử — hãy đổi/thu hồi key trong đó.`, () => runOp("untrack", {path:st.path, file:f.path}, p));
+    if(btn.dataset.act === "allow") confirmDlg("Bỏ qua dòng này?", `Chỉ bỏ qua đúng chỗ khớp mẫu ở ${f.path}${f.line_no?` dòng ${f.line_no}`:""}. Chỗ khác vẫn bị chặn.`, async () => {
+      try { await invoke("allow_finding", {path: st.path, finding: f}); await refreshOne(st.path); }
+      catch(e){ log(String(e)); }
+    });
+  });
+}
+
+function render(){ renderCards(); renderAccount(); renderDetail(); }
+
+async function refreshOne(path){
+  try {
+    const v = await invoke("refresh_project", {path});
+    const i = projects.findIndex(p => p.status.path === path);
+    if(i >= 0) projects[i] = v; else projects.push(v);
+    render();
+  } catch(e){ log(String(e)); }
+}
+
+async function runOp(cmd, args, p, retry){
+  if(busy) return;
+  busy = true; render();
+  const prog = $("#progress"); if(prog) prog.style.display = "block";
+  const cancelBtn = $("#cancel"); if(cancelBtn) cancelBtn.onclick = () => invoke("cancel_op");
+  try {
+    const r = await invoke(cmd, {args});
+    (r.steps||[]).forEach(log);
+    log(r.message);
+    if(r.raw_error) log(r.raw_error);
+    if(r.compare_url) opener.openUrl(r.compare_url);
+    if(r.committed && p) delete drafts[p.status.path];
+    busy = false;
+    if(r.stage === "git_config"){ identityDlg(() => runOp(cmd, args, p, true)); }
+    else if(r.needs_confirmation && !retry){
+      confirmDlg("Cần xác nhận", r.message, () => runOp(cmd, {...args, confirm_large:true}, p, true));
+    } else if(r.offer_local_only && !retry){
+      confirmDlg("Chỉ lưu trên máy?", r.message + "\nNếu GitHub đã có commit mới, hai bên sẽ lệch nhau và phải Gộp thử sau.", () =>
+        runOp("save_local", {path:args.path, message:args.message, fingerprint:args.fingerprint, confirm_large:args.confirm_large}, p, true));
+    }
+    if(p) await refreshOne(p.status.path); else render();
+    return r;
+  } catch(e){
+    busy = false; render(); log(String(e));
+  }
+}
+
+function showDlg(html){ $("#dlg-body").innerHTML = html; const d = $("#dlg"); if(!d.open) d.showModal(); }
+function closeDlg(){ $("#dlg").close(); }
+function confirmDlg(title, body, fn){
+  showDlg(`<h3>${esc(title)}</h3><p style="white-space:pre-wrap">${esc(body)}</p>
+    <div class="row" style="justify-content:flex-end"><button id="d-no">Hủy</button><button id="d-yes" class="primary">Đồng ý</button></div>`);
+  $("#d-no").onclick = closeDlg;
+  $("#d-yes").onclick = () => { closeDlg(); fn(); };
+}
+
+function identityDlg(after){
+  showDlg(`<h3>Đặt tên/email cho Git</h3>
+    <p>Đặt một lần, dùng tên và email GitHub để commit hiện đúng avatar.</p>
+    <label>Tên</label><input id="id-name" placeholder="duckdangchill">
+    <label>Email</label><input id="id-email" placeholder="ban@example.com">
+    <div class="row" style="justify-content:flex-end;margin-top:14px"><button id="d-no">Hủy</button><button id="d-yes" class="primary">Lưu và làm tiếp</button></div>`);
+  $("#d-no").onclick = closeDlg;
+  $("#d-yes").onclick = async () => {
+    try { log(await invoke("set_identity", {name: $("#id-name").value, email: $("#id-email").value})); closeDlg(); after && after(); }
+    catch(e){ log(String(e)); }
+  };
+}
+
+async function offerIdentity(){
+  try {
+    const r = await invoke("identity_preview");
+    if(r.error || !r.new) return;
+    const oldS = r.old ? `${r.old[0]} <${r.old[1]}>` : "(chưa đặt)";
+    const newS = `${r.new[0]} <${r.new[1]}>`;
+    if(r.old && r.old[0]===r.new[0] && r.old[1]===r.new[1]) return;
+    showDlg(`<h3>Đổi tên/email commit theo tài khoản?</h3>
+      <p>Hiện tại: <b>${esc(oldS)}</b><br>Theo tài khoản GitHub: <b>${esc(newS)}</b></p>
+      <div class="row" style="justify-content:flex-end"><button id="d-no">Giữ nguyên</button><button id="d-yes" class="primary">Đổi theo tài khoản</button></div>`);
+    $("#d-no").onclick = () => { closeDlg(); log("Giữ nguyên tên/email commit hiện tại."); };
+    $("#d-yes").onclick = async () => {
+      try { log(await invoke("set_identity", {name: r.new[0], email: r.new[1]})); } catch(e){ log(String(e)); }
+      closeDlg();
+    };
+  } catch(e){ /* identity là tùy chọn */ }
+}
+
+async function doLogin(){
+  if(busy) return;
+  busy = true; render();
+  showDlg(`<h3>Đăng nhập GitHub</h3><p>Mở trang đăng nhập rồi nhập mã này:</p>
+    <div class="code" id="login-code">Đang lấy mã…</div>
+    <div class="row"><button id="open-device" class="primary">Mở trang đăng nhập</button>
+    <button id="login-cancel">Hủy</button></div>`);
+  $("#open-device").onclick = () => opener.openUrl("https://github.com/login/device");
+  $("#login-cancel").onclick = () => { invoke("cancel_op"); closeDlg(); };
+  $("#dlg").addEventListener("close", () => invoke("cancel_op"), {once:true});
+  try {
+    await invoke("login");
+    closeDlg(); log("Đăng nhập xong.");
+    busy = false;
+    await boot();
+    offerIdentity();
+  } catch(e){
+    busy = false; closeDlg(); render(); log(String(e));
+  }
+}
+
+async function accountAction(action, name){
+  if(busy) return;
+  busy = true; render();
+  try {
+    const r = await invoke("account_action", {action, loginName: name});
+    accounts = r.accounts; activeAccount = r.active;
+    busy = false; render();
+    log(action === "switch" ? `Đã đổi sang tài khoản ${name}.` : `Đã đăng xuất ${name}.`);
+    offerIdentity();
+  } catch(e){ busy = false; render(); log(String(e)); }
+}
+
+async function createDlg(p, existing){
+  const st = p.status;
+  let preview = null;
+  if(!existing){
+    showDlg(`<h3>Đang xem trước…</h3><p>App hỏi chính Git xem file nào sẽ được đưa lên.</p>`);
+    try { preview = await invoke("preview_init", {path: st.path}); } catch(e){ log(String(e)); }
+  }
+  const defName = baseName(st.path).replace(/[^A-Za-z0-9._-]/g, "-");
+  showDlg(`<h3>${existing ? "Gắn GitHub & Đẩy lên" : "Đưa project này lên GitHub"}</h3>
+    ${preview ? `<p>Sẽ đưa lên <b>${preview.included.length}</b> file, loại <b>${preview.excluded.length}</b> file theo .gitignore.
+      ${preview.gitignore_additions.length?`<br>Thêm vào .gitignore: ${preview.gitignore_additions.map(esc).join(", ")}`:""}
+      ${preview.findings.some(f=>f.severity==="block")?`<br><b style="color:var(--danger)">Có file bị chặn an toàn, xem danh sách ở màn hình chính.</b>`:""}</p>` : ""}
+    <label>Tên repo trên GitHub</label><input id="repo-name" value="${esc(defName)}">
+    <div class="check"><input type="checkbox" id="repo-private" checked><label for="repo-private" style="margin:0">Private (chỉ mình bạn thấy)</label></div>
+    ${existing?`<label>Hoặc dán link repo GitHub đã có để gắn</label><input id="repo-url" placeholder="https://github.com/ban/repo">`:""}
+    <div class="row" style="justify-content:flex-end"><button id="d-no">Hủy</button><button id="d-yes" class="primary">Tạo &amp; Đẩy lên</button></div>`);
+  $("#d-no").onclick = closeDlg;
+  $("#d-yes").onclick = () => {
+    const name = $("#repo-name").value.trim();
+    const priv = $("#repo-private").checked;
+    const url = existing ? $("#repo-url").value.trim() : "";
+    closeDlg();
+    if(existing && url) runOp("attach_existing", {path: st.path, url, confirm_large:false}, p);
+    else if(existing) runOp("create_existing", {path: st.path, name, private: priv, confirm_large:false, fingerprint: st.fingerprint}, p);
+    else runOp("init_create", {path: st.path, name, private: priv, confirm_large:false, fingerprint: preview ? preview.fingerprint : st.fingerprint}, p);
+  };
+}
+
+async function cloneDlg(){
+  showDlg(`<h3>Tải repo từ GitHub</h3><p>Đang đọc danh sách repo của tài khoản…</p>`);
+  let repos = [], err = "";
+  try { const r = await invoke("list_repos"); repos = r.repos; err = r.error; } catch(e){ err = String(e); }
+  showDlg(`<h3>Tải repo từ GitHub</h3>
+    ${err?`<div class="banner warn">${esc(err)}</div>`:""}
+    <div style="max-height:220px;overflow-y:auto">${repos.map(r =>
+      `<div class="finding"><div class="grow"><b>${esc(r[0])}</b> ${r[2]?'<span class="tag warn">Private</span>':""}</div>
+       <button class="clone-pick" data-url="${esc(r[1])}">Tải về</button></div>`).join("") || "<p>Chưa có repo nào trong danh sách.</p>"}</div>
+    <label>Hoặc dán link repo</label><input id="clone-url" placeholder="https://github.com/ban/repo">
+    <div class="row" style="justify-content:flex-end;margin-top:12px"><button id="d-no">Hủy</button><button id="d-yes" class="primary">Chọn thư mục &amp; Tải</button></div>`);
+  const start = async (url) => {
+    if(!url) return;
+    const dest = await dialogPlugin.open({directory: true, title: "Chọn thư mục chứa repo"});
+    if(!dest) return;
+    closeDlg();
+    const r = await runOp("clone_repo", {url, dest_parent: dest}, null);
+    if(r && r.ok && r.status){
+      await invoke("add_project", {path: r.status.path});
+      selected = r.status.path;
+      await refreshOne(r.status.path);
+    }
+  };
+  document.querySelectorAll(".clone-pick").forEach(b => b.onclick = () => start(b.dataset.url));
+  $("#d-no").onclick = closeDlg;
+  $("#d-yes").onclick = () => start($("#clone-url").value.trim());
+}
+
+$("#search").oninput = renderCards;
+$("#add").onclick = async () => {
+  const dir = await dialogPlugin.open({directory: true, title: "Chọn thư mục project"});
+  if(!dir) return;
+  await invoke("add_project", {path: dir});
+  selected = dir;
+  await refreshOne(dir);
+};
+$("#clone-open").onclick = cloneDlg;
+
+window.addEventListener("focus", () => {
+  const now = Date.now();
+  if(busy || now - lastFocusRefresh < 5000 || !selected) return;
+  lastFocusRefresh = now;
+  refreshOne(selected);
+});
+
+async function boot(){
+  try {
+    const b = await invoke("bootstrap");
+    projects = b.projects; accounts = b.accounts; activeAccount = b.active_account;
+    if(!selected || !projects.some(p => p.status.path === selected))
+      selected = projects[0]?.status.path ?? null;
+    const warns = [];
+    if(!b.git_ok) warns.push("Máy chưa có Git — app chưa đẩy/kéo được. Hãy cài Git rồi mở lại app.");
+    if(!b.gh_ok) warns.push("Máy chưa có GitHub CLI (gh) — chưa đăng nhập/tạo repo được.");
+    $("#tools").innerHTML = warns.map(w => `<div class="banner warn">${esc(w)}</div>`).join("");
+    render();
+    if(warns.length) log(warns.join("\n") + `\nLog: ${b.log_path}`);
+  } catch(e){
+    $("#detail").innerHTML = `<div class="banner err">Không đọc được dữ liệu: ${esc(String(e))}</div>`;
+  }
+}
+boot();
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Git 1 Click
+Comment=Lưu và đẩy code lên GitHub trong một click
+Exec=git-1-click
+Icon=git-1-click
+Terminal=false
+Categories=Development;
