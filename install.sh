@@ -21,13 +21,25 @@ fail() {
     exit 1
 }
 
-command -v python3 >/dev/null 2>&1 || fail "máy chưa có python3."
-command -v git >/dev/null 2>&1 \
-    || fail "máy chưa có Git. Cài bằng: sudo apt install git"
+# Auto-install Git/gh with the system package manager when missing.
+# This may ask for the sudo password once; the app itself needs no commands.
+install_pkg() {
+    if command -v apt-get >/dev/null 2>&1; then
+        sudo apt-get update -qq && sudo apt-get install -y "$@"
+    elif command -v dnf >/dev/null 2>&1; then
+        sudo dnf install -y "$@"
+    elif command -v pacman >/dev/null 2>&1; then
+        sudo pacman -Sy --noconfirm "$@"
+    else
+        return 1
+    fi
+}
+command -v python3 >/dev/null 2>&1 || install_pkg python3 python3-venv \
+    || fail "máy chưa có python3 và không tự cài được."
+command -v git >/dev/null 2>&1 || install_pkg git \
+    || fail "máy chưa có Git và không tự cài được."
 if ! command -v gh >/dev/null 2>&1; then
-    echo "Lưu ý: máy chưa có GitHub CLI (gh)."
-    echo "App vẫn dùng được để lưu/đẩy/kéo; riêng tạo repo GitHub mới cần gh"
-    echo "và đăng nhập bằng: gh auth login"
+    install_pkg gh || echo "Lưu ý: chưa cài được GitHub CLI (gh); nút Đăng nhập/tạo repo cần gh."
 fi
 
 mkdir -p "$APP_DIR" "$BIN_DIR" "$DESKTOP_DIR" "$ICON_DIR"

@@ -82,6 +82,9 @@ class GhRunner:
                 text=True,
                 capture_output=True,
                 timeout=self.timeout,
+                creationflags=(
+                    subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
+                ),
             )
         except subprocess.TimeoutExpired:
             return GhResult(False, stderr="gh chạy quá lâu, app đã dừng nó.",
@@ -133,25 +136,173 @@ class GitHubOps:
         if not self.gh.available():
             return GithubCheck(
                 False,
-                "Máy chưa có GitHub CLI (gh). Cài gh rồi đăng nhập bằng "
-                "gh auth login trong terminal, app không nhận mật khẩu/token.",
+                "Máy chưa có GitHub CLI (gh). Hãy cài lại app bằng trình "
+                "cài đặt để nó tự cài gh, rồi bấm nút Đăng nhập GitHub.",
             )
         auth = self.gh.run(["auth", "status"], cwd)
         if not auth.ok:
             return GithubCheck(
                 False,
-                "GitHub CLI chưa đăng nhập. Hãy chạy gh auth login trong "
-                "terminal rồi thử lại; app không nhận mật khẩu/token.",
+                "Chưa đăng nhập GitHub. Bấm nút Đăng nhập GitHub trong "
+                "app, nhập mã hiện trên màn hình vào trang GitHub mở ra.",
             )
         user = self.gh.run(["api", "user", "--jq", ".login"], cwd)
         login = user.stdout.strip() if user.ok else None
         if not login:
             return GithubCheck(
                 False,
-                "Không đọc được tài khoản GitHub từ gh. Hãy kiểm tra lại "
-                "gh auth status trong terminal.",
+                "Không đọc được tài khoản GitHub. Bấm Đăng nhập GitHub "
+                "trong app để đăng nhập lại.",
             )
         return GithubCheck(True, f"Đã đăng nhập GitHub: {login}", login=login)
+
+    # -------------------------------------------------------------- accounts
+    def list_accounts(self, cwd: str | Path) -> tuple[list[str], Optional[str]]:
+        """All logged-in gh accounts and the active one, from gh itself."""
+        result = self.gh.run(["auth", "status"], cwd)
+        text = result.stdout + "\n" + result.stderr
+        accounts: list[str] = []
+        active: Optional[str] = None
+        current: Optional[str] = None
+        for line in text.splitlines():
+            match = re.search(r"Logged in to \S+ account (\S+)", line)
+            if match:
+                current = match.group(1).strip("()")
+                if current not in accounts:
+                    accounts.append(current)
+                continue
+            if current and "Active account: true" in line:
+                active = current
+        if accounts and active is None:
+            active = accounts[0]
+        return accounts, active
+
+    def login_web(self, cwd: str | Path, on_progress=None,
+                  cancel_token=None) -> GhResult:
+        """gh auth login --web, streamed, cancellable, no 60s timeout.
+
+        The one-time code arrives through on_progress so the GUI can show
+        it in-app. Afterwards gh auth setup-git wires HTTPS credentials.
+        """
+        if not self.gh.available():
+            return GhResult(
+                False,
+                stderr="Máy chưa có GitHub CLI (gh) nên chưa đăng nhập "
+                       "được. Cài lại app bằng trình cài đặt để nó tự "
+                       "cài gh, rồi bấm Đăng nhập lại.",
+                returncode=-1,
+            )
+        from git_core import GitRunner
+
+        runner = GitRunner(
+            self.gh.gh_bin,
+            extra_env={
+                **self.gh.extra_env,
+                "GH_NO_UPDATE_NOTIFIER": "1",
+            },
+        )
+        try:
+            result = runner.run(
+                ["auth", "login", "--web", "--git-protocol", "https",
+                 "--hostname", "github.com"],
+                cwd,
+                progress=True,
+                on_progress=on_progress,
+                cancel_token=cancel_token,
+                inactivity_timeout=600,
+            )
+        except Exception as exc:
+            return GhResult(
+                False,
+                stderr=f"Đăng nhập gặp lỗi bất ngờ: {exc}. "
+                       "Kiểm tra mạng rồi bấm Đăng nhập lại.",
+                returncode=-1,
+            )
+        if result.cancelled:
+            return GhResult(False, stderr="Đã hủy đăng nhập.", returncode=-1)
+        if not result.ok:
+            return GhResult(
+                False, stdout=result.stdout, stderr=result.stderr,
+                returncode=result.returncode,
+            )
+        setup = self.gh.run(["auth", "setup-git"], cwd)
+        if not setup.ok:
+            return GhResult(
+                False,
+                stderr="Đăng nhập xong nhưng không nối được Git với "
+                       "GitHub: " + (setup.stderr or setup.stdout),
+                returncode=setup.returncode,
+            )
+        return GhResult(True, stdout=result.stdout)
+
+    def switch_account(self, cwd: str | Path, login: str) -> GhResult:
+        result = self.gh.run(
+            ["auth", "switch", "--hostname", "github.com", "--user", login],
+            cwd,
+        )
+        if result.ok:
+            self.gh.run(["auth", "setup-git"], cwd)
+        return result
+
+    def logout_account(self, cwd: str | Path, login: str) -> GhResult:
+        return self.gh.run(
+            ["auth", "logout", "--hostname", "github.com", "--user", login],
+            cwd,
+        )
+
+    def identity_preview(
+        self, cwd: str | Path
+    ) -> tuple[Optional[tuple[str, str]], Optional[tuple[str, str]], str]:
+        """(old, new, error): what syncing identity would change."""
+        user = self.gh.run(["api", "user"], cwd)
+        if not user.ok:
+            return None, None, "Không đọc được tài khoản GitHub."
+        try:
+            data = json.loads(user.stdout)
+        except ValueError:
+            return None, None, "GitHub trả dữ liệu tài khoản không đọc được."
+        login = str(data.get("login") or "")
+        if not login:
+            return None, None, "Tài khoản GitHub không có tên đăng nhập."
+        name = str(data.get("name") or login)
+        email = data.get("email") or (
+            f"{data.get('id')}+{login}@users.noreply.github.com"
+        )
+        old_name = self.core._git(
+            cwd, ["config", "--global", "--get", "user.name"]
+        )
+        old_email = self.core._git(
+            cwd, ["config", "--global", "--get", "user.email"]
+        )
+        old = (
+            old_name.stdout.strip() if old_name.ok else "",
+            old_email.stdout.strip() if old_email.ok else "",
+        )
+        return old, (name, str(email)), ""
+
+    def apply_identity(self, name: str, email: str) -> tuple[bool, str]:
+        return self.core.set_identity(name, email)
+
+    def sync_identity(self, cwd: str | Path) -> tuple[bool, str]:
+        """Set commit name/email from the active GitHub account.
+
+        Kept for tests/tools; the GUI asks first via identity_preview.
+        """
+        user = self.gh.run(["api", "user"], cwd)
+        if not user.ok:
+            return False, "Không đọc được tài khoản GitHub để đặt tên/email."
+        try:
+            data = json.loads(user.stdout)
+        except ValueError:
+            return False, "GitHub trả dữ liệu tài khoản không đọc được."
+        login = str(data.get("login") or "")
+        if not login:
+            return False, "Tài khoản GitHub không có tên đăng nhập."
+        name = str(data.get("name") or login)
+        email = data.get("email")
+        if not email:
+            email = f"{data.get('id')}+{login}@users.noreply.github.com"
+        return self.core.set_identity(name, str(email))
 
     def repo_exists(self, cwd: str | Path, owner: str, name: str) -> Optional[bool]:
         """True exists, False free, None could not tell."""

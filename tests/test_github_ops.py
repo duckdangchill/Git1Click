@@ -76,10 +76,25 @@ if args[:2] == ["auth", "status"]:
     if mode == "not_logged_in":
         print("You are not logged into any GitHub hosts.", file=sys.stderr)
         raise SystemExit(1)
-    print("Logged in to github.com account duck")
+    print("github.com")
+    print("  Logged in to github.com account duck (keyring)")
+    print("  - Active account: true")
+    print("  Logged in to github.com account duck2 (keyring)")
+    print("  - Active account: false")
+    raise SystemExit(0)
+if args[:2] == ["auth", "login"]:
+    print("! First copy your one-time code: ABCD-1234", file=sys.stderr)
+    print("Logged in as duck", file=sys.stderr)
+    raise SystemExit(0)
+if args[:2] in (["auth", "setup-git"], ["auth", "switch"],
+                ["auth", "logout"]):
     raise SystemExit(0)
 if args[:2] == ["api", "user"]:
-    print("duck")
+    if "--jq" in args:
+        print("duck")
+    else:
+        print('{{"login": "duck", "id": 42, "name": "Duck",'
+              ' "email": null}}')
     raise SystemExit(0)
 if args[:2] == ["repo", "view"]:
     marker = os.path.join(remotes, args[2].split("/")[-1] + ".visibility")
@@ -147,6 +162,46 @@ raise SystemExit(2)
         self.assertIn("app.py", preview.included)
         self.assertFalse((project / ".git").exists())
 
+    def test_list_accounts_and_active(self):
+        accounts, active = self.fake_gh().list_accounts(self.base)
+        self.assertEqual(accounts, ["duck", "duck2"])
+        self.assertEqual(active, "duck")
+
+    def test_login_web_streams_code_and_setup_git(self):
+        lines = []
+        result = self.fake_gh().login_web(
+            self.base, on_progress=lines.append
+        )
+        self.assertTrue(result.ok, result.stderr)
+        self.assertTrue(any("ABCD-1234" in line for line in lines))
+        calls = (self.remotes / "calls.log").read_text(encoding="utf-8")
+        self.assertIn("auth login --web --git-protocol https", calls)
+        self.assertIn("auth setup-git", calls)
+
+    def test_switch_logout_and_sync_identity(self):
+        ops = self.fake_gh()
+        self.assertTrue(ops.switch_account(self.base, "duck2").ok)
+        self.assertTrue(ops.logout_account(self.base, "duck2").ok)
+        ok, _message = ops.sync_identity(self.base)
+        self.assertTrue(ok)
+        calls = (self.remotes / "calls.log").read_text(encoding="utf-8")
+        self.assertIn("auth switch", calls)
+        self.assertIn("auth logout", calls)
+
+    def test_login_web_missing_gh_reports_clearly(self):
+        from github_ops import GhRunner, GitHubOps
+
+        ops = GitHubOps(self.core, gh=GhRunner("/khong/co/gh-nay"))
+        result = ops.login_web(self.base)
+        self.assertFalse(result.ok)
+        self.assertIn("chưa có GitHub CLI", result.stderr)
+
+    def test_identity_preview_shows_old_and_new(self):
+        old, new, error = self.fake_gh().identity_preview(self.base)
+        self.assertEqual(error, "")
+        self.assertEqual(old, ("Test", "test@example.com"))
+        self.assertEqual(new, ("Duck", "42+duck@users.noreply.github.com"))
+
     # ---------------------------------------------------------- chưa có Git
     def test_init_and_create_private_by_default(self):
         project = self.base / "du-an-moi"
@@ -195,7 +250,7 @@ raise SystemExit(2)
         )
         self.assertFalse(result.ok)
         self.assertEqual(result.stage, "gh_check")
-        self.assertIn("gh auth login", result.message)
+        self.assertIn("Đăng nhập GitHub", result.message)
         self.assertFalse((project / ".git").exists())
         self.assertFalse((project / ".gitignore").exists())
 

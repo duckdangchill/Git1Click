@@ -194,7 +194,10 @@ class GitRunner:
             total_limit = None  # explicit 0: run until done or cancelled
         popen_kwargs: dict = {}
         if os.name == "nt":
-            popen_kwargs["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP
+            popen_kwargs["creationflags"] = (
+                subprocess.CREATE_NEW_PROCESS_GROUP
+                | subprocess.CREATE_NO_WINDOW
+            )
         else:
             popen_kwargs["start_new_session"] = True
         proc = subprocess.Popen(
@@ -266,6 +269,7 @@ class GitRunner:
                 subprocess.run(
                     ["taskkill", "/PID", str(proc.pid), "/T", "/F"],
                     capture_output=True,
+                    creationflags=subprocess.CREATE_NO_WINDOW,
                 )
                 return
             try:

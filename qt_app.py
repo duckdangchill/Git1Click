@@ -257,6 +257,10 @@ class Bridge(QObject):
     progress = Signal(str)
     log = Signal(str)
     preview_ready = Signal(object, object)
+    login_code = Signal(str)
+    login_done = Signal(object)
+    accounts_ready = Signal(object, object)
+    identity_ready = Signal(object, object, str)
 
 
 class GitOneClickWindow(QMainWindow):
@@ -284,6 +288,8 @@ class GitOneClickWindow(QMainWindow):
         self._refresh_pending = False
         self._last_refresh_at = 0.0
         self._ready_written = False
+        self._previewing = False
+        self._login_token = None
         self._cards_signature: tuple | None = None
         self._detail_signature: tuple | None = None
 
@@ -293,6 +299,9 @@ class GitOneClickWindow(QMainWindow):
         self.bridge.progress.connect(lambda line: self._log(sanitize(line)))
         self.bridge.log.connect(self._log)
         self.bridge.preview_ready.connect(self._on_preview_ready)
+        self.bridge.accounts_ready.connect(self._on_accounts_ready)
+        self.bridge.identity_ready.connect(self._on_identity_ready)
+        self._refresh_accounts()
 
         self._build_ui()
         self.refresh_all()
@@ -312,6 +321,20 @@ class GitOneClickWindow(QMainWindow):
         subtitle = QLabel("Lưu và đẩy code lên GitHub trong một click")
         subtitle.setObjectName("muted")
         left.addWidget(subtitle)
+        self.account_label = QLabel("GitHub: đang kiểm tra…")
+        self.account_label.setObjectName("muted")
+        left.addWidget(self.account_label)
+        account_row = QHBoxLayout()
+        self.login_button = QPushButton("Đăng nhập GitHub")
+        self.login_button.clicked.connect(self._on_login)
+        self.switch_button = QPushButton("Đổi tài khoản")
+        self.switch_button.clicked.connect(self._on_switch_account)
+        self.logout_button = QPushButton("Đăng xuất")
+        self.logout_button.clicked.connect(self._on_logout)
+        for button in (self.login_button, self.switch_button,
+                       self.logout_button):
+            account_row.addWidget(button)
+        left.addLayout(account_row)
         self.search_entry = QLineEdit()
         self.search_entry.setPlaceholderText("Tìm project…")
         self.search_entry.textChanged.connect(
@@ -418,6 +441,12 @@ class GitOneClickWindow(QMainWindow):
                 self.refresh_all()
 
     def _log(self, message: str) -> None:
+        if message == "__refresh__":
+            self.refresh_all()
+            return
+        if message == "__ask_identity__":
+            self._ask_identity()
+            return
         if message:
             self.log_view.appendPlainText(message)
 
@@ -734,6 +763,16 @@ class GitOneClickWindow(QMainWindow):
             self._preview_row(
                 "Cần xử lý", issue.message, DANGER_TEXT, detail=issue.guidance
             )
+        if status.origin_url and (
+            status.origin_url.startswith("git@")
+            or status.origin_url.startswith("ssh://")
+        ):
+            self._preview_row(
+                "SSH", "Repo này đang dùng SSH, app đăng nhập bằng HTTPS.",
+                WARN_TEXT,
+                detail="Đẩy/kéo bằng SSH cần SSH key trên máy. Nếu lỗi "
+                       "đăng nhập, hãy gắn lại repo bằng link HTTPS.",
+            )
         ordered = gui_logic.ordered_findings(self.findings)
         for finding in ordered[: gui_logic.PREVIEW_LIMIT]:
             where = finding.path
@@ -815,7 +854,8 @@ class GitOneClickWindow(QMainWindow):
         self._update_buttons(status)
 
     def _update_buttons(self, status: RepoStatus | None) -> None:
-        running_anywhere = self.running_repo is not None
+        running_anywhere = self.running_repo is not None or self._previewing
+        self._update_account_buttons()
         if status is None:
             self.primary_button.setText("Lưu & Đẩy lên GitHub")
             self.primary_button.setEnabled(False)
@@ -850,6 +890,224 @@ class GitOneClickWindow(QMainWindow):
         self.history_button.setEnabled(status.is_git)
         self.github_button.setEnabled(status.is_git)
         self.remove_button.setEnabled(True)
+
+    # -------------------------------------------------------------- accounts
+    def _refresh_accounts(self) -> None:
+        def work() -> None:
+            try:
+                accounts, active = self.github.list_accounts(Path.home())
+            except Exception:
+                accounts, active = [], None
+            self.bridge.accounts_ready.emit(accounts, active)
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def _on_accounts_ready(self, accounts, active) -> None:
+        if active:
+            self.account_label.setText(f"GitHub: {active}")
+        else:
+            self.account_label.setText("GitHub: chưa đăng nhập")
+        self._accounts = accounts
+        self._active_account = active
+        self._update_account_buttons()
+
+    def _update_account_buttons(self) -> None:
+        busy = self.running_repo is not None or self._previewing
+        accounts = getattr(self, "_accounts", [])
+        active = getattr(self, "_active_account", None)
+        self.login_button.setEnabled(not busy)
+        self.switch_button.setEnabled(not busy and len(accounts) > 1)
+        self.logout_button.setEnabled(not busy and bool(active))
+
+    def _ask_identity(self) -> None:
+        """Preview identity change in background, ask before overwriting."""
+        def work() -> None:
+            try:
+                old, new, error = self.github.identity_preview(Path.home())
+            except Exception as exc:
+                old, new, error = None, None, str(exc)
+            self.bridge.identity_ready.emit(old, new, error)
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def _on_identity_ready(self, old, new, error: str) -> None:
+        if error or new is None:
+            if error:
+                self._log(error)
+            return
+        if old == new:
+            self._log(f"Tên/email commit đã đúng theo tài khoản: {new[0]} <{new[1]}>")
+            return
+        old_text = f"{old[0]} <{old[1]}>" if old and (old[0] or old[1]) else "(chưa đặt)"
+        choice = ask(
+            self, "Đặt tên/email commit theo tài khoản?",
+            f"Hiện tại: {old_text}\n"
+            f"Theo tài khoản GitHub: {new[0]} <{new[1]}>\n\n"
+            "Đổi tên/email commit sang giá trị mới?",
+            ["Giữ nguyên", "Đổi theo tài khoản"],
+        )
+        if choice != "Đổi theo tài khoản":
+            self._log("Giữ nguyên tên/email commit hiện tại.")
+            return
+        ok, message = self.github.apply_identity(new[0], new[1])
+        self._log(message)
+
+    def _on_login(self) -> None:
+        from git_core import CancelToken
+
+        dialog = QDialog(self)
+        dialog.setWindowTitle("Đăng nhập GitHub")
+        dialog.setModal(True)
+        dialog.setMinimumWidth(520)
+        layout = QVBoxLayout(dialog)
+        layout.setContentsMargins(22, 18, 22, 18)
+        layout.setSpacing(12)
+        heading = QLabel("Nhập mã này vào trang GitHub")
+        heading.setStyleSheet("font-size: 17px; font-weight: 700;")
+        layout.addWidget(heading)
+        code_label = QLabel("Đang lấy mã…")
+        code_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        code_label.setStyleSheet(
+            "font-size: 34px; font-weight: 800; letter-spacing: 4px;"
+        )
+        code_label.setTextInteractionFlags(
+            Qt.TextInteractionFlag.TextSelectableByMouse
+        )
+        layout.addWidget(code_label)
+        note = QLabel(
+            "Bấm Mở trang đăng nhập, dán mã trên, chọn tài khoản của ông. "
+            "App chờ ở đây, không cần gõ lệnh nào."
+        )
+        note.setWordWrap(True)
+        note.setObjectName("muted")
+        layout.addWidget(note)
+        status_label = QLabel("")
+        status_label.setObjectName("muted")
+        layout.addWidget(status_label)
+        row = QHBoxLayout()
+        open_button = QPushButton("Mở trang đăng nhập")
+        open_button.setObjectName("primary")
+        open_button.clicked.connect(
+            lambda: webbrowser.open("https://github.com/login/device")
+        )
+        cancel_button = QPushButton("Hủy")
+        row.addWidget(open_button, 1)
+        row.addWidget(cancel_button)
+        layout.addLayout(row)
+
+        token = CancelToken()
+        self._login_token = token
+        result_box: dict = {}
+
+        def on_code(line: str) -> None:
+            import re as _re
+
+            match = _re.search(r"\b[A-Z0-9]{4}-[A-Z0-9]{4}\b", line)
+            if match:
+                self.bridge.login_code.emit(match.group(0))
+
+        def work() -> None:
+            result = self.github.login_web(
+                Path.home(), on_progress=on_code, cancel_token=token
+            )
+            result_box["result"] = result
+            self.bridge.login_done.emit(result)
+
+        def on_login_code(code: str) -> None:
+            code_label.setText(code)
+            status_label.setText("Đang chờ ông xác nhận trên GitHub…")
+
+        def on_login_done(result) -> None:
+            if result.ok:
+                status_label.setText("Đăng nhập xong.")
+                dialog.accept()
+            else:
+                status_label.setText(
+                    result.stderr or "Đăng nhập chưa xong, thử lại nhé."
+                )
+
+        self.bridge.login_code.connect(on_login_code)
+        self.bridge.login_done.connect(on_login_done)
+        cancel_button.clicked.connect(
+            lambda: (token.cancel(), dialog.reject())
+        )
+        # X button / Esc / any close path cancels the gh login process.
+        dialog.finished.connect(lambda _code: token.cancel())
+        threading.Thread(target=work, daemon=True).start()
+        dialog.exec()
+        try:
+            self.bridge.login_code.disconnect(on_login_code)
+            self.bridge.login_done.disconnect(on_login_done)
+        except Exception:
+            pass
+        result = result_box.get("result")
+        if result is not None and result.ok:
+            self._log("Đăng nhập xong.")
+            self._refresh_accounts()
+            self._ask_identity()
+            self.refresh_all()
+
+    def _on_switch_account(self) -> None:
+        accounts = getattr(self, "_accounts", [])
+        active = getattr(self, "_active_account", None)
+        others = [a for a in accounts if a != active]
+        if not others:
+            self._log("Chỉ có một tài khoản, bấm Đăng nhập để thêm.")
+            return
+        choice = ask(
+            self, "Đổi tài khoản GitHub",
+            "Đang dùng: " + (active or "chưa đăng nhập")
+            + "\nChuyển sang tài khoản nào?",
+            ["Hủy"] + others,
+        )
+        if choice == "Hủy":
+            return
+
+        def work() -> None:
+            result = self.github.switch_account(Path.home(), choice)
+            if result.ok:
+                self.bridge.log.emit(f"Đã chuyển sang {choice}.")
+                self.bridge.log.emit("__ask_identity__")
+            else:
+                self.bridge.log.emit(
+                    result.stderr or "Không đổi được tài khoản."
+                )
+            self._refresh_accounts()
+            self.bridge.log.emit("__refresh__")
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def _on_logout(self) -> None:
+        active = getattr(self, "_active_account", None)
+        if not active:
+            return
+        choice = ask(
+            self, "Đăng xuất GitHub",
+            f"Đăng xuất tài khoản {active} khỏi máy này?",
+            ["Không", "Đăng xuất"],
+            danger=True,
+        )
+        if choice != "Đăng xuất":
+            return
+
+        def work() -> None:
+            result = self.github.logout_account(Path.home(), active)
+            self.bridge.log.emit(
+                f"Đã đăng xuất {active}." if result.ok
+                else (result.stderr or "Không đăng xuất được.")
+            )
+            self._refresh_accounts()
+            if result.ok:
+                accounts, new_active = self.github.list_accounts(
+                    Path.home()
+                )
+                if new_active and new_active != active:
+                    self.bridge.log.emit(
+                        f"Tài khoản đang dùng giờ là {new_active}."
+                    )
+                    self.bridge.log.emit("__ask_identity__")
+
+        threading.Thread(target=work, daemon=True).start()
 
     # ------------------------------------------------------------- operations
     def _on_commit_typed(self, text: str) -> None:
@@ -912,8 +1170,11 @@ class GitOneClickWindow(QMainWindow):
         if not status.is_git:
             # Preview walks and scans the whole folder: background thread,
             # dialog opens when it is ready, UI never freezes.
-            self.progress_label.setText("Đang xem trước file sẽ đưa lên…")
-            self.progress_bar.show()
+            self._previewing = True
+            self._update_buttons(self.statuses.get(self.selected or ""))
+            if self.running_repo is None:
+                self.progress_label.setText("Đang xem trước file sẽ đưa lên…")
+                self.progress_bar.show()
 
             def work() -> None:
                 try:
@@ -948,8 +1209,11 @@ class GitOneClickWindow(QMainWindow):
         })
 
     def _on_preview_ready(self, status: RepoStatus, preview) -> None:
-        self.progress_bar.hide()
-        self.progress_label.setText("")
+        self._previewing = False
+        if self.running_repo is None:
+            self.progress_bar.hide()
+            self.progress_label.setText("")
+        self._update_buttons(self.statuses.get(self.selected or ""))
         if preview is None:
             return
         excluded = preview.excluded[:12]
