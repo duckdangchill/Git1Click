@@ -1,0 +1,3 @@
+# Bắt hàm trùng tên (F811) và import thừa; không ép style toàn repo.
+[lint]
+select = ["F811", "F401"]

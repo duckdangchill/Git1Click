@@ -17,7 +17,6 @@ import os
 import re
 import shlex
 import signal
-import sys
 import subprocess
 import threading
 import time

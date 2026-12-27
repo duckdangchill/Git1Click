@@ -10,7 +10,6 @@ origin is removed behind the user's back.
 
 from __future__ import annotations
 
-import fnmatch
 import hashlib
 import json
 import os

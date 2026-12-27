@@ -17,7 +17,6 @@ import webbrowser
 from pathlib import Path
 
 from PySide6.QtCore import QObject, Qt, Signal
-from PySide6.QtGui import QColor, QFont
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -30,7 +29,6 @@ from PySide6.QtWidgets import (
     QListWidget,
     QListWidgetItem,
     QMainWindow,
-    QMessageBox,
     QPlainTextEdit,
     QProgressBar,
     QPushButton,
@@ -444,8 +442,8 @@ class GitOneClickWindow(QMainWindow):
         if message == "__refresh__":
             self.refresh_all()
             return
-        if message == "__ask_identity__":
-            self._ask_identity()
+        if message == "__offer_identity__":
+            self._offer_account_identity()
             return
         if message:
             self.log_view.appendPlainText(message)
@@ -919,7 +917,7 @@ class GitOneClickWindow(QMainWindow):
         self.switch_button.setEnabled(not busy and len(accounts) > 1)
         self.logout_button.setEnabled(not busy and bool(active))
 
-    def _ask_identity(self) -> None:
+    def _offer_account_identity(self) -> None:
         """Preview identity change in background, ask before overwriting."""
         def work() -> None:
             try:
@@ -1044,7 +1042,7 @@ class GitOneClickWindow(QMainWindow):
         if result is not None and result.ok:
             self._log("Đăng nhập xong.")
             self._refresh_accounts()
-            self._ask_identity()
+            self._offer_account_identity()
             self.refresh_all()
 
     def _on_switch_account(self) -> None:
@@ -1067,7 +1065,7 @@ class GitOneClickWindow(QMainWindow):
             result = self.github.switch_account(Path.home(), choice)
             if result.ok:
                 self.bridge.log.emit(f"Đã chuyển sang {choice}.")
-                self.bridge.log.emit("__ask_identity__")
+                self.bridge.log.emit("__offer_identity__")
             else:
                 self.bridge.log.emit(
                     result.stderr or "Không đổi được tài khoản."
@@ -1105,7 +1103,7 @@ class GitOneClickWindow(QMainWindow):
                     self.bridge.log.emit(
                         f"Tài khoản đang dùng giờ là {new_active}."
                     )
-                    self.bridge.log.emit("__ask_identity__")
+                    self.bridge.log.emit("__offer_identity__")
 
         threading.Thread(target=work, daemon=True).start()
 
